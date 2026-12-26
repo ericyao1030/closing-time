@@ -1,6 +1,6 @@
 # Closing Time: version one architecture
 
-Status: draft, waiting for the owner's approval.
+Status: approved by the owner.
 
 This is the map of the game: its parts, what each one does, how they connect,
 the order to build them and the main tools. What the game must do is in
