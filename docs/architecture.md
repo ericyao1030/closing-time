@@ -115,6 +115,9 @@ movement or sound it needs.
 
 ## Technology choices
 
+We use as few outside tools as we can, so there is less to learn and less to
+break.
+
 | Choice | Why | What we rejected |
 |---|---|---|
 | **Plain JavaScript** | It is the project rule, and browsers run it directly. | Tools that export a game to the browser from another language. |
@@ -203,6 +206,8 @@ are checked early.
   never played a first-person game.
 
 ## Approaches considered
+
+We compared three ways to build the game, and the owner chose the first.
 
 1. **Three.js with separate rules. Chosen.** Easy to test and add to. We write a
    little ourselves, such as wall blocking.
