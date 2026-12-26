@@ -7,6 +7,10 @@ None of these are in version one. Ask before building any of them.
   now because it adds about a day of work and the walks back could drag.
 - **Silly shop.** Sells items that don't make you better at the job.
 - **Seasonal arcade.** The same room dressed up, for example for Christmas.
+- **Leave the raccoon a snack.** The player puts the snack down themselves. Left
+  out for now because it is one more action to teach, and players would expect
+  it to change how the raccoon behaves. Version one has a dish of crackers that
+  the janitor denies is his.
 
 ## The bigger game
 
