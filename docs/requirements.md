@@ -1,8 +1,7 @@
 # Closing Time: version one requirements
 
 What version one must do, and why. How it is built comes later, in a design.
-Items marked **(suggested)** were proposed by Claude and not discussed in
-detail, so check those most carefully.
+The words for each kind of mess are defined in `GLOSSARY.md`.
 
 ## What it is
 
@@ -22,28 +21,30 @@ Anyone who opens the link. It is a free game for public enjoyment.
 
 - Someone opens the link, gets it without instructions, laughs at the raccoon
   and finishes a night.
-- The owner understands it well enough to explain how it works.
 - It is easy to keep adding to.
 
-When a fancier feature and one the owner can explain compete, the explainable
-one wins.
+When a fancier feature and a simpler one compete, the simpler one wins.
 
 ## The night
 
-1. You arrive at a dim, empty arcade with humming machines and a filthy floor.
+1. The game opens on a view of the arcade with the title and "Click to start
+   your shift".
+2. You arrive at a dim, empty arcade with humming machines and a filthy floor.
    The radio is off. You can switch it on.
-2. You mop up the old grime. Once mopped, old grime never comes back.
-3. The raccoon keeps making small new messes. You can shoo him, but he is soon
-   up to something again.
-4. When the last old grime goes, the janitor thinks he is done. Then there is a
-   crash: the raccoon has got into the slush machine. Bright blue slush spreads
-   across the clean floor, and he sits in the middle, dyed blue and calm.
-5. You mop up the slush. He strolls off, leaving a few last blue paw prints, and
-   climbs on top of a cabinet, still blue.
-6. You switch off the lights while he watches. His eyes are the last thing
-   visible. They blink slowly, so it stays funny. **(suggested)**
-7. A short closing moment offers a way to play again. It does not promise a
-   next night. **(suggested)**
+3. You mop up the Old Grime. Once mopped, it never comes back.
+4. The raccoon keeps making small Raccoon Messes. You can shoo him, but he is
+   soon up to something again.
+5. When the last Old Grime goes, the janitor thinks he is done. Then there is a
+   crash: the raccoon has got into the slush machine. Bright blue Slush spreads
+   across the floor, and he sits in the middle, dyed blue and calm. The crash
+   happens even if Raccoon Messes are still on the floor.
+6. You mop up the Slush. When only the patch under him is left, he strolls off,
+   leaving a few Blue Paw Prints, and climbs on top of a cabinet, still blue.
+   You mop the last patch where he sat.
+7. You switch off the lights while he watches. The radio goes off with them. His
+   eyes are the last thing visible. They blink slowly, so it stays funny.
+8. A short closing moment offers a way to play again. It does not promise a
+   next night.
 
 - A night takes about ten minutes at a steady pace. Beginners can take longer.
 - There is no timer and no way to lose.
@@ -51,21 +52,36 @@ one wins.
   satisfying streak, heard the janitor and seen the raccoon do something funny.
 - Nothing is saved. Closing the page starts the night again.
 - "Clean" means nearly all of it. Tiny missed bits clear themselves, and the
-  game points to any larger patch that is left. **(suggested)**
-- The last blue paw prints can be mopped, but do not have to be. **(suggested)**
+  game points to any larger patch that is left.
+- Only the Slush has to be gone before lights out. Raccoon Messes and Blue Paw
+  Prints can be mopped, but do not have to be. The janitor may grumble about
+  any that are left.
+- If you try the light switch early, the lights stay on and the janitor says
+  something like "Not yet. I'd still have to mop it in the dark."
+- If the crash is out of view, its caption says where it was, such as "[CRASH,
+  behind you]", and a small arrow stays at the screen edge until you look. The
+  same arrow points to missed patches.
 
 ## Controls
 
 - Walk with the arrow keys or WASD. Look around with a trackpad or mouse.
 - The whole night is comfortable on a laptop trackpad. Nothing needs the button
   held down while moving.
-- Click once to start mopping and again to stop, or hold a key instead. The game
-  teaches only the click. The key is the space bar. **(suggested)**
+- Click once to start mopping and again to stop.
+- Up close, a click acts on what you are looking at instead: it shoos the
+  raccoon, or uses the radio or light switch. A small label says what the click
+  will do, such as "Turn on radio". The mop carries on as it was.
+- Holding the space bar also mops. It never does anything else, and changes
+  nothing if a click has already started the mop. The game teaches only the
+  click.
 - Players can always see and hear whether they are mopping.
 - The game teaches one control at a time, on screen, when it is needed.
 - The camera never moves fast or by itself.
-- Players can change the mouse sensitivity and the volume.
-- Players cannot get trapped. If they seem unsure what to do, a hint appears.
+- Escape pauses the night and shows the mouse sensitivity, the volume and the
+  song credits. Switching to another tab pauses it too. Everything stops,
+  including sound, and a click resumes.
+- Players cannot get trapped. After about 20 seconds without progress towards
+  the next step, a hint appears. It goes away once they make progress.
 
 ## Mopping
 
@@ -85,6 +101,14 @@ He prefers spots you have just cleaned. When you shoo him he scurries off, looks
 back, and is up to something again within about 30 seconds. He is never hurt or
 frightened. When you are not looking, he can turn up somewhere silly.
 
+- **His first prank is planned, not random.** It comes soon after the first good
+  clean streak, and he waits until he is in view. If the player is slow, he
+  appears anyway before two minutes are up.
+- **There is a limit on how many Raccoon Messes can be on the floor at once.**
+  At the limit he only sits and stares, until you mop some up.
+- **His pranks stop for good at the crash.** If you shoo him while he sits in
+  the Slush, he just stares and does not move.
+
 ## The janitor
 
 You play him. He is in his early twenties, a burnt-out student type working this
@@ -97,7 +121,7 @@ shift on top of another job or classes, on energy drinks and no sleep.
   quiet.
 - He calls the raccoon a pest but talks to him like a difficult coworker. His
   fondness shows, but he never admits it.
-- There is no swearing. **(suggested)**
+- There is no swearing.
 
 ## The radio
 
@@ -106,8 +130,11 @@ shift on top of another job or classes, on energy drinks and no sleep.
   one. Sometimes a line is a little too close to your night.
 - The host mumbles with captions, and the janitor occasionally answers back.
 - Between chatter it plays two or three mellow late-night songs that are free to
-  use in a public game. The artists are credited where players can find them.
+  use in a public game. The artists are credited on the pause screen.
 - You can switch it on and off at any time.
+- Only one person speaks at a time. The janitor's reactions to the raccoon and
+  the story win: the host breaks off and carries on afterwards. The janitor's
+  optional comments wait for a gap.
 
 ## Things to notice
 
@@ -117,7 +144,7 @@ button to learn, nothing interrupts mopping, and all of it is optional.
 - A dish of crackers in the corner. "That's not mine."
 - A few of the manager's sticky notes.
 - One or two machines he knows too well.
-- One odd little detail that is never explained. **(suggested)**
+- One odd little detail that is never explained.
 
 ## Where it runs
 
@@ -126,9 +153,10 @@ button to learn, nothing interrupts mopping, and all of it is optional.
 - It runs smoothly on an ordinary laptop about five years old. When looks and
   smoothness compete, smoothness wins.
 - It loads in under ten seconds on ordinary home internet, and shows something
-  straight away. **(suggested)**
+  straight away.
 - The night still works with the sound off. Every joke has a caption.
-- Phones are not supported. They get a short, friendly message instead.
+- Phones and tablets are not supported. They get a short, friendly message
+  instead. Laptops with a touchscreen work, using their trackpad or mouse.
 
 ## Easy to add to
 
@@ -151,9 +179,9 @@ cracker dish stays too.
 
 ## Not in version one
 
-More nights, progression, saving, phones, a mop bucket, a shop, seasonal
-versions, new places, and leaving the raccoon a snack yourself. These ideas are
-in `docs/ideas.md`, except phones.
+More nights, progression, saving, phones, tablets, a mop bucket, a shop,
+seasonal versions, new places, and leaving the raccoon a snack yourself. These
+ideas are in `docs/ideas.md`, except phones and tablets.
 
 ## Still to decide, in the design
 
@@ -171,4 +199,3 @@ in `docs/ideas.md`, except phones.
 - A full night can be finished using only a trackpad, and again with the sound
   off.
 - It runs smoothly on a real laptop about five years old.
-- The owner can explain how each main part works.
