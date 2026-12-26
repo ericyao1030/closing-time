@@ -13,15 +13,16 @@ strange late night: funny, never scary.
 
 ## Who it is for
 
-- **Mainly the owner's dad**, who has never played a first-person game.
-- **Recruiters and anyone else** who opens the link from a resume. Many will
-  stay for only two minutes.
+Anyone who opens the link. It is a free game for public enjoyment.
+
+- Some players will never have played a first-person game.
+- Many will stay for only two minutes.
 
 ## What success looks like
 
 - Someone opens the link, gets it without instructions, laughs at the raccoon
   and finishes a night.
-- The owner understands it well enough to explain it in an interview.
+- The owner understands it well enough to explain how it works.
 - It is easy to keep adding to.
 
 When a fancier feature and one the owner can explain compete, the explainable
@@ -164,7 +165,8 @@ in `docs/ideas.md`, except phones.
 
 ## Done when
 
-- The owner's dad finishes a night without help.
+- Someone who has never played a first-person game finishes a night without
+  help.
 - Someone new laughs at the raccoon within the first two minutes.
 - A full night can be finished using only a trackpad, and again with the sound
   off.
