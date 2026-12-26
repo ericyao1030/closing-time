@@ -29,6 +29,7 @@ Ask before adding anything beyond that. Put other ideas in `docs/ideas.md`.
 - When debugging, call a cause a guess until the code or a test proves it.
 
 ## Workflow
+- One goal per session. Agree it at the start, and stop when it is done.
 - Big features: agree a short design, then a plan, then build.
   Small fixes: just do them.
 - Work in a separate worktree, never directly on `main`.
