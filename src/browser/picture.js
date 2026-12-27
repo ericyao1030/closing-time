@@ -1,7 +1,7 @@
 import {
   AmbientLight, BackSide, BoxGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PointLight, RingGeometry, Scene,
-  WebGLRenderer,
+  Vector3, WebGLRenderer,
 } from 'three';
 import { tuning } from '../content/tuning.js';
 
@@ -131,10 +131,9 @@ function createMop() {
     new MeshLambertMaterial({ color: '#aaa494', flatShading: true }),
   );
 
-  const length = 1.6;
   const handle = new Mesh(
-    // Laid along z from its lower end, so lookAt can point it at the hands.
-    new CylinderGeometry(0.016, 0.016, length, 10).rotateX(Math.PI / 2).translate(0, 0, length / 2),
+    // One metre long, laid along z from its lower end. placeMop points and stretches it.
+    new CylinderGeometry(0.016, 0.016, 1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5),
     new MeshLambertMaterial({ color: '#8a6238' }),
   );
 
@@ -187,9 +186,14 @@ function placeMop(parts, player, mop) {
   handle.position.y = lift + height;
   shadow.scale.setScalar(mop.on ? 1.2 : 1); // pressed down, only the rim shows
 
-  // The hands are low, just in front and to the right, so the handle leaves the
-  // bottom of the screen even when a wall pushes the mop closer.
+  // The handle runs past your right hip and ends behind you. There it stays below
+  // the screen even when you look down as far as you can. Its length changes when a
+  // wall pushes the mop closer, but with the end out of sight you can't tell.
   const sin = Math.sin(player.heading);
   const cos = Math.cos(player.heading);
-  handle.lookAt(player.x + cos * 0.25 + sin * 0.1, 1.2, player.y + sin * 0.25 - cos * 0.1);
+  const hands = new Vector3(
+    player.x + cos * 0.25 - sin * 0.35, 1.15, player.y + sin * 0.25 + cos * 0.35,
+  );
+  handle.lookAt(hands);
+  handle.scale.z = handle.getWorldPosition(new Vector3()).distanceTo(hands);
 }

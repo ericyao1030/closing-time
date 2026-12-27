@@ -65,7 +65,7 @@ unticked line is where to resume.**
 - [x] Wave 2: tilt, cheaper search, wishes, session, speed, floor dots
 - [x] Wave 3: one frame, controls, picture, floor surface, page
 - [x] Wave 4: game loop, docs
-- [ ] Wave 5: first fixes from the trial run
+- [x] Wave 5: first fixes from the trial run
 - [ ] Owner's checks passed
 - [ ] Milestone gate
 
