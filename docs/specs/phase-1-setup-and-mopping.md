@@ -245,6 +245,8 @@ when the mop is off, because it needs that to judge passes.
 
 ## Tools
 
+We install only two tools in this phase, and players download neither.
+
 | Need | Choice | Why | Rejected |
 |---|---|---|---|
 | Run and pack the game | **Vite** | Already approved in the architecture. | |
@@ -345,6 +347,9 @@ The page needs a check in a browser. Player and Floor can share a wave because
 the Floor's own tests supply mop positions directly.
 
 ## Done when
+
+The phase is finished when the mopping rules are proven by tests and anyone can
+open the link.
 
 - [ ] `npm test` runs every test, all pass, and coverage is 100%.
 - [ ] `npm run lint` finds no problems.
