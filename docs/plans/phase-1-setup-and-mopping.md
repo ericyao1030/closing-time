@@ -58,7 +58,7 @@ The main session ticks a wave here, in that wave's last commit. **The first
 unticked line is where to resume.**
 
 - [x] Wave 1: project setup
-- [ ] Wave 2: room, page, publishing
+- [x] Wave 2: room, page, publishing
 - [ ] Wave 3: Player, Floor
 - [ ] Wave 4: full walk, commands
 - [ ] Milestone gate
