@@ -1,0 +1,214 @@
+import {
+  DataTexture, LinearFilter, PlaneGeometry, RedFormat, UnsignedByteType, Vector3, Vector4,
+} from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { tuning } from '../content/tuning.js';
+
+const vertexShader = /* glsl */`
+uniform mat4 textureMatrix;
+varying vec4 mirrorSpot;
+varying vec3 worldSpot;
+
+void main() {
+  mirrorSpot = textureMatrix * vec4(position, 1.0);
+  worldSpot = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+// The colours are far darker than paint would be, because the room is dim.
+const fragmentShader = (machineCount) => /* glsl */`
+uniform sampler2D tDiffuse; // the room as the mirror sees it
+uniform sampler2D dots;
+uniform vec2 roomSize;
+uniform vec3 lamp;
+uniform vec4 machines[${machineCount}]; // left, back, right, front
+uniform float machineHeight;
+varying vec4 mirrorSpot;
+varying vec3 worldSpot;
+
+const float ONE_PASS = 85.0 / 255.0; // as floor-picture.js stores it
+const float TILES_PER_METRE = 2.0;
+const vec3 PALE_TILE = vec3(0.38, 0.35, 0.31);
+const vec3 DARK_TILE = vec3(0.12, 0.11, 0.105);
+const vec3 GRIME = vec3(0.100, 0.076, 0.048);
+const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118);
+const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068);
+const int BLUR_SAMPLES = 25;
+const vec2 BLUR_SIZE = vec2(0.016, 0.040); // share of the picture; taller, like a wet floor
+
+float speckle(vec2 cell) {
+  vec3 mixed = fract(vec3(cell.xyx) * 0.1031);
+  mixed += dot(mixed, mixed.yzx + 33.33);
+  return fract((mixed.x + mixed.y) * mixed.z);
+}
+
+// Smooth random blotches from 0 to 1, about one for each unit.
+float blotches(vec2 spot) {
+  vec2 cell = floor(spot);
+  vec2 part = fract(spot);
+  part = part * part * (3.0 - 2.0 * part);
+  return mix(
+    mix(speckle(cell), speckle(cell + vec2(1.0, 0.0)), part.x),
+    mix(speckle(cell + vec2(0.0, 1.0)), speckle(cell + vec2(1.0, 1.0)), part.x),
+    part.y);
+}
+
+float passesAt(vec2 place) {
+  return texture2D(dots, place).r / ONE_PASS;
+}
+
+// How much the passes change across one square, so the dark line keeps the
+// same width beside a stain. A flat, fading area has no slope, so no line.
+float slopeAt(vec2 place) {
+  vec2 halfSquare = 0.5 / vec2(textureSize(dots, 0));
+  vec2 across = vec2(halfSquare.x, 0.0);
+  vec2 along = vec2(0.0, halfSquare.y);
+  return length(vec2(
+    passesAt(place + across) - passesAt(place - across),
+    passesAt(place + along) - passesAt(place - along)));
+}
+
+vec3 tileAt(vec2 spot) {
+  vec2 tile = spot * TILES_PER_METRE;
+  // Blending over a pixel stops far tiles from flickering as you walk.
+  vec2 pixel = max(fwidth(tile), vec2(0.001));
+  vec2 side = clamp(2.0 * (abs(fract(tile * 0.5) - 0.5) - 0.25) / pixel, -0.5, 0.5);
+  vec3 colour = mix(PALE_TILE, DARK_TILE, 0.5 - 2.0 * side.x * side.y);
+  colour *= 0.84 + 0.32 * speckle(floor(tile));
+  colour *= 0.85 + 0.30 * blotches(spot * 5.0);
+  vec2 fromMiddle = abs(fract(tile) - 0.5);
+  vec2 blur = max(pixel, vec2(0.012));
+  vec2 gap = smoothstep(0.5 - blur, vec2(0.5), fromMiddle) * min(vec2(1.0), 0.02 / blur);
+  return colour * (1.0 - 0.7 * max(gap.x, gap.y));
+}
+
+// How far, in metres, the way to the lamp runs through one machine.
+float blockedBy(vec4 machine, vec2 spot, vec2 toLamp) {
+  // A zero would divide by nothing straight under the lamp.
+  vec2 way = vec2(
+    abs(toLamp.x) < 0.0001 ? 0.0001 : toLamp.x,
+    abs(toLamp.y) < 0.0001 ? 0.0001 : toLamp.y);
+  vec2 first = (machine.xy - spot) / way;
+  vec2 second = (machine.zw - spot) / way;
+  vec2 enters = min(first, second);
+  vec2 leaves = max(first, second);
+  float enter = max(max(enters.x, enters.y), 0.0);
+  // Past this share of the way, the light is above the machine's top.
+  float leave = min(min(leaves.x, leaves.y), machineHeight / lamp.y);
+  return max(leave - enter, 0.0) * length(way);
+}
+
+vec3 lightAt(vec2 spot) {
+  vec2 toLamp = lamp.xz - spot;
+  float strength = pow(lamp.y / length(vec3(toLamp, lamp.y)), 1.5);
+  for (int i = 0; i < ${machineCount}; i += 1) {
+    strength *= 1.0 - smoothstep(0.0, 0.4, blockedBy(machines[i], spot, toLamp));
+  }
+  return LIGHT_EVERYWHERE + LAMP_LIGHT * strength;
+}
+
+vec3 blurredMirror(vec2 spot) {
+  vec2 middle = mirrorSpot.xy / mirrorSpot.w;
+  // Uneven vinyl bends the reflection a little.
+  middle += 0.008 * (vec2(blotches(spot * 3.0), blotches(spot * 3.0 + 40.0)) - 0.5);
+  vec3 total = vec3(0.0);
+  float weights = 0.0;
+  for (int i = 0; i < BLUR_SAMPLES; i += 1) {
+    // A sunflower spiral spreads the samples evenly, with no rows to notice.
+    float outward = sqrt((float(i) + 0.5) / float(BLUR_SAMPLES));
+    float turn = float(i) * 2.399963;
+    float weight = 1.0 - 0.7 * outward * outward;
+    vec2 place = middle + BLUR_SIZE * outward * vec2(cos(turn), sin(turn));
+    total += weight * textureLod(tDiffuse, place, 0.0).rgb;
+    weights += weight;
+  }
+  return total / weights;
+}
+
+void main() {
+  vec2 spot = worldSpot.xz;
+  vec2 place = spot / roomSize;
+  float passes = passesAt(place);
+
+  // At most 0.15 either way, so a lone dirty square can never vanish.
+  float ragged = 0.15 * (1.3 * (blotches(spot * 11.0) - 0.5) + 0.7 * (blotches(spot * 37.0) - 0.5));
+  float pastEdge = passes + ragged - 0.5;
+  float softness = clamp(fwidth(passes), 0.12, 0.35);
+  float dirty = smoothstep(-softness, softness, pastEdge);
+
+  float squaresPastEdge = pastEdge / max(slopeAt(place), 0.001);
+  float darkLine = smoothstep(-0.05, 0.08, squaresPastEdge) * (1.0 - smoothstep(0.2, 0.7, squaresPastEdge));
+
+  vec3 tile = tileAt(spot);
+  vec3 grime = mix(tile, GRIME, 0.82) * (0.8 + 0.4 * blotches(spot * 1.7));
+  grime *= mix(1.0, 0.35, clamp((passes - 1.0) / 2.0, 0.0, 1.0));
+  grime *= 1.0 - 0.6 * darkLine;
+  vec3 colour = lightAt(spot) * mix(tile, grime, dirty);
+
+  // Grime has no shine, so skip the blur's cost there.
+  if (dirty < 1.0) {
+    vec3 toEye = normalize(cameraPosition - worldSpot);
+    // Like real water, it mirrors more when seen from a low angle.
+    float shine = (0.08 + 0.6 * pow(1.0 - clamp(toEye.y, 0.0, 1.0), 4.0)) * (1.0 - dirty);
+    colour = mix(colour, blurredMirror(spot), shine);
+  }
+
+  gl_FragColor = vec4(colour, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+function createDotsTexture({ columns, rows, dots }) {
+  const texture = new DataTexture(dots, columns, rows, RedFormat, UnsignedByteType);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export function createFloorSurface(room, picture, camera) {
+  const { width, depth, machines } = room;
+  const mesh = new Reflector(new PlaneGeometry(width, depth), {
+    multisample: 0, // the blur hides rough edges anyway
+    shader: {
+      name: 'FloorSurface',
+      uniforms: {
+        color: { value: null }, // Reflector insists on it; the drawing code has no use for it
+        tDiffuse: { value: null },
+        textureMatrix: { value: null },
+        dots: { value: null },
+        roomSize: { value: [width, depth] },
+        lamp: { value: new Vector3(width / 2, tuning.lampHeight, depth / 2) },
+        machines: {
+          value: machines.map((machine) => new Vector4(
+            machine.left, machine.top, machine.left + machine.width, machine.top + machine.depth,
+          )),
+        },
+        machineHeight: { value: tuning.machineHeight },
+      },
+      vertexShader,
+      fragmentShader: fragmentShader(machines.length),
+    },
+  });
+  // Reflector copies the textures it is given, and a copy would never change.
+  const dots = createDotsTexture(picture);
+  mesh.material.uniforms.dots.value = dots;
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(width / 2, 0, depth / 2);
+  // The mop is on layer 1, so this keeps it out of the mirror.
+  mesh.getReflectionCamera(camera).layers.set(0);
+  return { mesh, dots };
+}
+
+export function updateFloorSurface(surface) {
+  surface.dots.needsUpdate = true;
+}
+
+// Half the screen picture each way is enough for a blurred reflection.
+export function resizeFloorSurface(surface, width, height) {
+  surface.mesh.getRenderTarget().setSize(
+    Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)),
+  );
+}
