@@ -29,7 +29,7 @@ overlap with them:
 | Job | Can start | Must end before |
 |---|---|---|
 | Raccoon search | Now | Phase 3 |
-| Find a laptop about five years old to borrow | Now | The end of phase 2 |
+| Find a laptop about five years old to borrow | Now | The end of phase 6 |
 | Collect songs you like that are free to use in a public game | Now | Phase 5 |
 | Jot down ideas for janitor and radio lines | Now | Phase 5 |
 | Find people who have not seen the game, including one who has never played a first-person game | Now | Phase 7 |
@@ -103,7 +103,7 @@ phase 6.
 
 - You can mop the room using only a trackpad, and you want to keep going.
 - You can always see whether you are mopping, and a clean streak is obvious.
-- It runs smoothly on a real laptop about five years old.
+- It passes the speed check on the owner's laptop, an Apple M2 Pro.
 - Walking, looking, mopping, pausing and resuming work in Chrome, Edge, Safari
   and Firefox.
 
@@ -291,7 +291,8 @@ finished on-screen text. The rules of the game should not change.
 - You are happy with the look, and the mood is funny and never scary.
 - The raccoon's pranks, stare and blue ending are easy to read at a glance.
 - Mopping still feels as good as it did in phase 2.
-- It still runs smoothly on the older laptop.
+- It runs smoothly on a real laptop about five years old. This is the first
+  check on one.
 - It opens in under ten seconds on ordinary home internet.
 
 ```text

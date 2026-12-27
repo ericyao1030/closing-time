@@ -103,6 +103,7 @@ The rules do not know which key or pointer caused a wish. Phase 2 connects them.
 ### Walking
 
 - Walking speed is the same in every direction, including diagonally. **(ours)**
+  Phase 2 changed that speed from 1.5 to 2.0 metres a second.
 - You cannot walk into a wall or machine. If you push against one at an angle,
   you slide along it. **(ours)**
 - For blocking, your body is a square 0.5 metres across that never turns. Real
@@ -117,9 +118,10 @@ The rules do not know which key or pointer caused a wish. Phase 2 connects them.
   requirements, and the owner confirmed it.
 - A click during a hold still switches the click setting.
 - The mop cleans a circle 0.6 metres across. **(ours)**
-- Its middle is 0.9 metres in front of you. **(ours)** If a wall or machine is in
-  the way, it stops where it meets the edge. So it reaches every square beside a
-  machine, but never works from the far side of one.
+- Its middle is 0.9 metres in front of you. **(ours)** Phase 2 changed this
+  reach to 1.4 metres. If a wall or machine is in the way, it stops where it
+  meets the edge. So it reaches every square beside a machine, but never works
+  from the far side of one.
 - Looking up or down does not move the mop. **(ours)**
 
 ### Fast movement
@@ -212,10 +214,10 @@ someone has felt the mopping.
 
 | Number | Starting value |
 |---|---|
-| Walking speed | 1.5 metres a second (a guess) |
+| Walking speed | 1.5 metres a second (a guess). Phase 2 changed it to 2.0 |
 | Body width | 0.5 metres |
 | Mop width | 0.6 metres |
-| Mop reach | 0.9 metres |
+| Mop reach | 0.9 metres. Phase 2 changed it to 1.4 |
 | Floor square | 0.1 metres |
 | Passes for ordinary grime | 1 |
 | Passes for a stubborn stain | 3 |

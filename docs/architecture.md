@@ -160,7 +160,7 @@ parts that rely on them.
 | Phase | Build | Needs | Finished when |
 |---|---|---|---|
 | 1 | Project setup, a page on the real host, and the Floor, room layout and Player rules | Nothing | The link opens, and tests can walk about and mop a floor clean |
-| 2 | Controls, game loop and a rough Picture | 1 | **You can mop a plain room, it feels good and it runs smoothly on an older laptop** |
+| 2 | Controls, game loop and a rough Picture | 1 | **You can mop a plain room, it feels good and it runs smoothly on the owner's laptop** |
 | 3 | Raccoon rules, shown as a plain stand-in shape | 2 | All three pranks and shooing work |
 | 4 | Night rules and on-screen text | 3 | A full night can be finished from title to ending |
 | 5 | Talk, lines, radio and Sound | 4 | The jokes work with sound on and off |
@@ -194,7 +194,7 @@ are checked early.
 |---|---|
 | Mopping does not feel good | Test it at phase 2, before the story exists. |
 | No suitable raccoon model | Stop searching after half a day and build him from shapes. |
-| Too slow on a five-year-old laptop | Try one at phase 2 and again at phases 6 and 7. Simplify the look first. |
+| Too slow on a five-year-old laptop | Phase 2 gives an early warning on a slowed-down modern laptop, and a real one is tried at phases 6 and 7. Simplify the look first. |
 | Escape and resuming behave differently between browsers. A browser may briefly refuse to take back control of the pointer after Escape. | Check all four browsers at phase 2. If refused, stay paused and ask for another click. |
 
 ## How we check it
