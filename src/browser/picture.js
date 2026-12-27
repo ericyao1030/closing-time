@@ -1,0 +1,167 @@
+import {
+  AmbientLight, BackSide, BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial,
+  MeshLambertMaterial, PerspectiveCamera, PointLight, Scene, WebGLRenderer,
+} from 'three';
+import { tuning } from '../content/tuning.js';
+
+// In 3D, the room's y runs along z, and up is y. One unit is one metre.
+
+// The mirror in the floor sees only layer 0, so this keeps the mop out of it.
+// Lights stay on layer 0. The camera sees both layers, so they still light the mop.
+const mopLayer = 1;
+const headHeight = 0.09;
+// Only a few machines glow, so the wet floor has something to reflect.
+const screenColours = {
+  'back wall machines': '#1f8f96',
+  'back left aisle machines': '#7a3fa0',
+  'front right aisle machines': '#a8702a',
+};
+
+export function canDraw() {
+  return Boolean(document.createElement('canvas').getContext('webgl2'));
+}
+
+export function createPicture(holder, room, onLost) {
+  const renderer = new WebGLRenderer({ antialias: true });
+  renderer.domElement.style.display = 'block'; // inline would leave a strip below it
+  renderer.domElement.addEventListener('webglcontextlost', () => onLost());
+  holder.append(renderer.domElement);
+
+  const camera = new PerspectiveCamera(tuning.viewHeight, 1, 0.05, 30);
+  camera.rotation.order = 'YXZ'; // turn first, then tilt, so the view never leans
+  camera.layers.enable(mopLayer);
+
+  const scene = new Scene();
+  const mop = createMop();
+  scene.add(createShell(room), createDoor(room), createSign(room), ...createLights(room), mop.group);
+  for (const machine of room.machines) scene.add(...createMachine(machine));
+
+  return { scene, camera, renderer, mop, chip: chipName(renderer.getContext()) };
+}
+
+export function drawPicture(picture, player, mop) {
+  const { camera, renderer, scene } = picture;
+  camera.position.set(player.x, tuning.eyeHeight, player.y);
+  camera.rotation.y = -player.heading;
+  camera.rotation.x = player.tilt;
+  placeMop(picture.mop, player, mop);
+  renderer.render(scene, camera);
+}
+
+export function resizePicture({ camera, renderer }, width, height, dotsPerPixel) {
+  renderer.setPixelRatio(dotsPerPixel);
+  renderer.setSize(width, height);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
+export function pictureSize({ renderer, chip }) {
+  return { width: renderer.domElement.width, height: renderer.domElement.height, chip };
+}
+
+function chipName(gl) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+}
+
+// Walls and ceiling: one box seen from inside.
+function createShell({ width, depth }) {
+  const wall = new MeshLambertMaterial({ color: '#8c857b', side: BackSide });
+  const ceiling = new MeshLambertMaterial({ color: '#7d776e', side: BackSide });
+  // In a box's order of sides, the fourth is the bottom. The floor is drawn
+  // elsewhere, so that side is left open.
+  const shell = new Mesh(
+    new BoxGeometry(width, tuning.wallHeight, depth),
+    [wall, wall, ceiling, null, wall, wall],
+  );
+  shell.position.set(width / 2, tuning.wallHeight / 2, depth / 2);
+  return shell;
+}
+
+function createDoor({ door, depth }) {
+  const height = 2.1;
+  const thickness = 0.04;
+  const mesh = box(door.width, height, thickness, new MeshLambertMaterial({ color: '#4d5a58' }));
+  mesh.position.set(door.left + door.width / 2, height / 2, depth - thickness / 2);
+  return mesh;
+}
+
+// A plain strip where the sign will go, above the machines.
+function createSign({ width }) {
+  const thickness = 0.04;
+  const strip = box(3, 0.25, thickness, new MeshBasicMaterial({ color: '#e0508a' }));
+  strip.position.set(width / 2, 2.55, thickness / 2);
+  return strip;
+}
+
+function createLights({ width, depth }) {
+  const lamp = new PointLight('#ffe2bd', 10);
+  lamp.position.set(width / 2, tuning.lampHeight, depth / 2);
+  // Stands in for lamplight bouncing off the walls. Without it, every side
+  // facing away from the lamp would be pure black.
+  const bounced = new AmbientLight('#ffe9d2', 0.3);
+  const tubeHeight = tuning.wallHeight - tuning.lampHeight;
+  const tube = box(1.4, tubeHeight, 0.2, new MeshBasicMaterial({ color: '#fff0d8' }));
+  tube.position.set(width / 2, tuning.wallHeight - tubeHeight / 2, depth / 2);
+  return [lamp, bounced, tube];
+}
+
+function createMachine({ name, left, top, width, depth }) {
+  const middle = left + width / 2;
+  const body = box(width, tuning.machineHeight, depth, new MeshLambertMaterial({ color: '#454350' }));
+  body.position.set(middle, tuning.machineHeight / 2, top + depth / 2);
+  if (!screenColours[name]) return [body];
+
+  const thickness = 0.02;
+  const screen = box(0.9, 0.55, thickness, new MeshBasicMaterial({ color: screenColours[name] }));
+  screen.position.set(middle, 1.35, top + depth + thickness / 2);
+  return [body, screen];
+}
+
+function box(width, height, depth, material) {
+  return new Mesh(new BoxGeometry(width, height, depth), material);
+}
+
+function createMop() {
+  const half = tuning.mopWidth / 2;
+  // Round, because the rules clean a round spot. The flat sides make its twist show.
+  const head = new Mesh(
+    new CylinderGeometry(half * 0.7, half, headHeight, 12),
+    new MeshLambertMaterial({ color: '#aaa494', flatShading: true }),
+  );
+  head.position.y = headHeight / 2; // its underside is at the group's height
+
+  const length = 1.6;
+  const handle = new Mesh(
+    // Laid along z from its lower end, so lookAt can point it at the hands.
+    new CylinderGeometry(0.016, 0.016, length, 10).rotateX(Math.PI / 2).translate(0, 0, length / 2),
+    new MeshLambertMaterial({ color: '#8a6238' }),
+  );
+  handle.position.y = headHeight;
+
+  // Three.js checks each part's own layer, so setting the group's is not enough.
+  head.layers.set(mopLayer);
+  handle.layers.set(mopLayer);
+  const group = new Group().add(head, handle);
+  return { group, head, handle, last: null, distance: 0 };
+}
+
+function placeMop(parts, player, mop) {
+  const { group, head, handle } = parts;
+  // Counting distance, not time, stops the wiggle when the player stops.
+  if (mop.on && parts.last) parts.distance += Math.hypot(mop.x - parts.last.x, mop.y - parts.last.y);
+  parts.last = { x: mop.x, y: mop.y };
+
+  group.position.set(mop.x, mop.on ? 0 : tuning.mopLift, mop.y);
+  group.rotation.y = -player.heading;
+  const wiggle = mop.on ? Math.sin(parts.distance / 0.5 * 2 * Math.PI) : 0; // once each half metre
+  head.position.x = wiggle * 0.015;
+  head.rotation.y = wiggle * 0.15;
+  handle.position.x = head.position.x;
+
+  // The hands are low, just in front and to the right, so the handle leaves the
+  // bottom of the screen even when a wall pushes the mop closer.
+  const sin = Math.sin(player.heading);
+  const cos = Math.cos(player.heading);
+  handle.lookAt(player.x + cos * 0.25 + sin * 0.1, 1.2, player.y + sin * 0.25 - cos * 0.1);
+}
