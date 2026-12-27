@@ -156,24 +156,26 @@ changes.
 We build from the bottom up: first the parts that need nothing else, then the
 parts that rely on them.
 
-| Step | Build | Needs | Finished when |
+| Phase | Build | Needs | Finished when |
 |---|---|---|---|
-| 1 | Project setup and an empty page on the real host | Nothing | The link opens and one test runs |
-| 2 | Floor, room layout and Player rules | 1 | Tests can walk about and mop a floor clean |
-| 3 | Controls, game loop and a rough Picture | 2 | **You can mop a plain room, it feels good and it runs smoothly on an older laptop** |
-| 4 | Raccoon rules, shown as a plain stand-in shape | 3 | All three pranks and shooing work |
-| 5 | Night rules and on-screen text | 4 | A full night can be finished from title to ending |
-| 6 | Talk, lines, radio and Sound | 5 | The jokes work with sound on and off |
-| 7 | Final look, real raccoon and polish | 6 and the raccoon search | Every "Done when" check in the requirements passes |
+| 1 | Project setup, a page on the real host, and the Floor, room layout and Player rules | Nothing | The link opens, and tests can walk about and mop a floor clean |
+| 2 | Controls, game loop and a rough Picture | 1 | **You can mop a plain room, it feels good and it runs smoothly on an older laptop** |
+| 3 | Raccoon rules, shown as a plain stand-in shape | 2 | All three pranks and shooing work |
+| 4 | Night rules and on-screen text | 3 | A full night can be finished from title to ending |
+| 5 | Talk, lines, radio and Sound | 4 | The jokes work with sound on and off |
+| 6 | Final look and real raccoon | 5 and the raccoon search | The owner is happy with the look and it still runs smoothly |
+| 7 | Testing with new players, and fixes | 6 | Every "Done when" check in the requirements passes |
+
+`docs/roadmap.md` describes each phase in full, with a prompt to start it.
 
 **What can happen side by side**
 
-- The raccoon search can start straight away. It should end before step 4, so a
+- The raccoon search can start straight away. It should end before phase 3, so a
   bad result is known early.
-- Choosing songs and writing lines can happen at any time before step 6.
-- Steps 2 to 7 otherwise go in order, because each uses the one before.
+- Choosing songs and writing lines can happen at any time before phase 5.
+- The phases otherwise go in order, because each uses the one before.
 
-**Step 3 is the most important check.** If mopping is dull or slow, we fix that
+**Phase 2 is the most important check.** If mopping is dull or slow, we fix that
 before building anything on top.
 
 ## Does it fit in a few days?
@@ -189,10 +191,10 @@ are checked early.
 
 | Risk | What we do about it |
 |---|---|
-| Mopping does not feel good | Test it at step 3, before the story exists. |
+| Mopping does not feel good | Test it at phase 2, before the story exists. |
 | No suitable raccoon model | Stop searching after half a day and build him from shapes. |
-| Too slow on a five-year-old laptop | Try one at step 3 and again at step 7. Simplify the look first. |
-| Escape and resuming behave differently between browsers. A browser may briefly refuse to take back control of the pointer after Escape. | Check all four browsers at step 3. If refused, stay paused and ask for another click. |
+| Too slow on a five-year-old laptop | Try one at phase 2 and again at phases 6 and 7. Simplify the look first. |
+| Escape and resuming behave differently between browsers. A browser may briefly refuse to take back control of the pointer after Escape. | Check all four browsers at phase 2. If refused, stay paused and ask for another click. |
 
 ## How we check it
 
