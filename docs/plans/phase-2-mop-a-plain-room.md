@@ -62,7 +62,7 @@ The main session ticks a wave here, in that wave's last commit. **The first
 unticked line is where to resume.**
 
 - [x] Wave 1: Three.js, new numbers
-- [ ] Wave 2: tilt, cheaper search, wishes, session, speed, floor dots
+- [x] Wave 2: tilt, cheaper search, wishes, session, speed, floor dots
 - [ ] Wave 3: one frame, controls, picture, floor surface, page
 - [ ] Wave 4: game loop, docs
 - [ ] Wave 5: first fixes from the trial run
