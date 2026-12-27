@@ -28,7 +28,7 @@ export function createFloor(room) {
   const passes = new Uint8Array(columns * rows).fill(tuning.ordinaryPasses);
   // Squares already cleaned during the mop's current visit.
   const visited = new Set();
-  const floor = { columns, rows, passes, visited };
+  const floor = { columns, rows, passes, visited, searchedOnce: false };
   for (const { x, y } of room.stains) {
     for (const square of squaresInCircle(floor, x, y, room.stainWidth)) {
       passes[square] = tuning.stainPasses;
@@ -52,42 +52,80 @@ export function grimeLeft(floor) {
   return floor.passes.reduce((dirty, needed) => dirty + (needed > 0 ? 1 : 0), 0);
 }
 
+// Calls visit for each dirty square touching this one along a side. It makes no
+// list, because the whole-floor search asks this about thousands of squares.
+function visitDirtyNeighbours({ columns, passes }, square, visit) {
+  const column = square % columns;
+  if (column > 0 && passes[square - 1] > 0) visit(square - 1);
+  if (column < columns - 1 && passes[square + 1] > 0) visit(square + 1);
+  // Outside the grid there is no square, so these two find nothing.
+  if (passes[square - columns] > 0) visit(square - columns);
+  if (passes[square + columns] > 0) visit(square + columns);
+}
+
 // Every group of dirty squares that touch along their sides, as grid indexes.
-function patches({ columns, passes }) {
+function patches(floor) {
   const found = [];
-  const seen = new Uint8Array(passes.length);
-  const visit = (square, patch) => {
-    if (passes[square] > 0 && !seen[square]) {
-      seen[square] = 1;
-      patch.push(square);
-    }
+  const seen = new Uint8Array(floor.passes.length);
+  let patch;
+  const add = (square) => {
+    if (seen[square]) return;
+    seen[square] = 1;
+    patch.push(square);
   };
-  for (let first = 0; first < passes.length; first += 1) {
-    const patch = [];
-    visit(first, patch);
-    if (patch.length === 0) continue;
+  for (let first = 0; first < seen.length; first += 1) {
+    if (seen[first] || floor.passes[first] === 0) continue;
+    patch = [];
+    add(first);
     // The patch grows while we walk along it, until no neighbour is left.
-    for (let next = 0; next < patch.length; next += 1) {
-      const square = patch[next];
-      const column = square % columns;
-      if (column > 0) visit(square - 1, patch);
-      if (column < columns - 1) visit(square + 1, patch);
-      // Outside the grid there is no square, so these two find nothing.
-      visit(square - columns, patch);
-      visit(square + columns, patch);
-    }
+    for (const square of patch) visitDirtyNeighbours(floor, square, add);
     found.push(patch);
   }
   return found;
 }
 
-function clearTinyPatches(floor) {
-  for (const patch of patches(floor)) {
-    // A stain that still needs scrubbing keeps its patch, however small.
-    const tiny = patch.length <= tuning.tinyPatchSquares;
-    if (!tiny || patch.some((square) => floor.passes[square] > 1)) continue;
-    for (const square of patch) floor.passes[square] = 0;
+// A stain that still needs scrubbing keeps its patch, however small.
+function clearsItself(floor, patch) {
+  return patch.length <= tuning.tinyPatchSquares && patch.every((square) => floor.passes[square] === 1);
+}
+
+// The whole patch around a dirty square, or nothing if it should stay.
+// `tried` remembers which patch each square was reached from in this search.
+function tinyPatchAround(floor, first, tried) {
+  const patch = [first];
+  tried.set(first, patch);
+  let stays = false;
+  const add = (square) => {
+    const reachedFrom = tried.get(square);
+    if (reachedFrom === patch) return;
+    // An earlier try gave up on this same patch, so it stays.
+    if (reachedFrom) stays = true;
+    tried.set(square, patch);
+    patch.push(square);
+  };
+  for (const square of patch) {
+    visitDirtyNeighbours(floor, square, add);
+    if (stays || !clearsItself(floor, patch)) return [];
   }
+  return patch;
+}
+
+function tinyPatchesNear(floor, cleaned) {
+  const starts = cleaned.filter((square) => floor.passes[square] > 0);
+  for (const square of cleaned) visitDirtyNeighbours(floor, square, (next) => starts.push(next));
+  const tried = new Map();
+  return starts.map((first) => (tried.has(first) ? [] : tinyPatchAround(floor, first, tried)));
+}
+
+// Searching the whole floor in every frame is slow. A room may begin with tiny
+// patches, so the first search looks everywhere. After that a new one can only
+// appear where a square was just cleaned, so we start from there.
+function clearTinyPatches(floor, cleaned) {
+  const tiny = floor.searchedOnce
+    ? tinyPatchesNear(floor, cleaned)
+    : patches(floor).filter((patch) => clearsItself(floor, patch));
+  floor.searchedOnce = true;
+  for (const square of tiny.flat()) floor.passes[square] = 0;
 }
 
 export function mopFloor(floor, mop) {
@@ -98,15 +136,15 @@ export function mopFloor(floor, mop) {
     if (!stillCovered.has(square)) floor.visited.delete(square);
   }
   if (!mop.on) return;
-  let cleaned = false;
+  const cleaned = [];
   for (const square of covered) {
     if (!floor.visited.has(square) && floor.passes[square] > 0) {
       floor.passes[square] -= 1;
-      cleaned = true;
+      cleaned.push(square);
     }
     floor.visited.add(square);
   }
-  if (cleaned) clearTinyPatches(floor);
+  if (cleaned.length > 0) clearTinyPatches(floor, cleaned);
 }
 
 // The patch's square nearest its middle, so it is always a dirty one.
