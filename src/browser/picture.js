@@ -95,7 +95,7 @@ function createSign({ width }) {
 }
 
 function createLights({ width, depth }) {
-  const lamp = new PointLight('#ffe2bd', 10);
+  const lamp = new PointLight('#ffe2bd', 25);
   lamp.position.set(width / 2, tuning.lampHeight, depth / 2);
   // Stands in for lamplight bouncing off the walls. Without it, every side
   // facing away from the lamp would be pure black.
