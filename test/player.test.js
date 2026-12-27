@@ -179,3 +179,33 @@ test('a quick turn is split up', () => {
 test('the mop works in line with the side of a machine', () => {
   isAt(mopFrom(2, 3.5), 2, 3);
 });
+
+const level = { ...testRoom, start: { ...testRoom.start, tilt: 0 } };
+const degrees = Math.PI / 180;
+
+test('looking up tilts the view up', () => {
+  const { player } = walk(level, 0.1, { tilt: 0.2 });
+  near(player.tilt, 0.2);
+});
+
+test('you cannot look past the lower limit', () => {
+  const { player } = walk(level, 0.1, { tilt: -5 });
+  near(player.tilt, -75 * degrees);
+  walk(level, 0.1, { tilt: 0.1 }, player);
+  near(player.tilt, -75 * degrees + 0.1);
+});
+
+test('you cannot look past the upper limit', () => {
+  const { player } = walk(level, 0.1, { tilt: 5 });
+  near(player.tilt, 60 * degrees);
+  walk(level, 0.1, { tilt: -0.1 }, player);
+  near(player.tilt, 60 * degrees - 0.1);
+});
+
+test('looking up or down never moves the mop', () => {
+  const wishes = { forward: 1, turn: 0.5 };
+  const ahead = walk(level, 0.5, { ...wishes, tilt: 0 });
+  const down = walk(level, 0.5, { ...wishes, tilt: -1 });
+  assert.deepEqual(down.path, ahead.path);
+  for (const key of ['x', 'y', 'heading']) assert.equal(down.player[key], ahead.player[key]);
+});

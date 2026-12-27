@@ -6,6 +6,7 @@ export function createPlayer(room) {
 
 export function stepPlayer(player, room, seconds, wishes) {
   if (wishes.click) player.clickedOn = !player.clickedOn;
+  player.tilt = Math.min(Math.max(player.tilt + wishes.tilt, -tuning.lookDownLimit), tuning.lookUpLimit);
   const distance = tuning.walkSpeed * seconds / Math.max(1, Math.hypot(wishes.forward, wishes.sideways));
   const walked = distance * Math.hypot(wishes.forward, wishes.sideways);
   const parts = Math.max(1, Math.ceil(walked / tuning.longestWalkPart),
