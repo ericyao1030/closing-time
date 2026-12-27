@@ -110,9 +110,24 @@ function tinyPatchAround(floor, first, tried) {
   return patch;
 }
 
-function tinyPatchesNear(floor, cleaned) {
+// Every patch has a dirty square with none above it or to its left: its first,
+// reading row by row. Big patches have few of these, so there is little to try.
+function patchCorners({ columns, passes }) {
+  const corners = [];
+  for (let square = 0; square < passes.length; square += 1) {
+    if (passes[square] === 0 || passes[square - columns] > 0) continue;
+    if (square % columns === 0 || passes[square - 1] === 0) corners.push(square);
+  }
+  return corners;
+}
+
+function dirtyNear(floor, cleaned) {
   const starts = cleaned.filter((square) => floor.passes[square] > 0);
   for (const square of cleaned) visitDirtyNeighbours(floor, square, (next) => starts.push(next));
+  return starts;
+}
+
+function tinyPatchesFrom(floor, starts) {
   const tried = new Map();
   return starts.map((first) => (tried.has(first) ? [] : tinyPatchAround(floor, first, tried)));
 }
@@ -121,10 +136,9 @@ function tinyPatchesNear(floor, cleaned) {
 // patches, so the first search looks everywhere. After that a new one can only
 // appear where a square was just cleaned, so we start from there.
 function clearTinyPatches(floor, cleaned) {
-  const tiny = floor.searchedOnce
-    ? tinyPatchesNear(floor, cleaned)
-    : patches(floor).filter((patch) => clearsItself(floor, patch));
+  const starts = floor.searchedOnce ? dirtyNear(floor, cleaned) : patchCorners(floor);
   floor.searchedOnce = true;
+  const tiny = tinyPatchesFrom(floor, starts);
   for (const square of tiny.flat()) floor.passes[square] = 0;
 }
 
