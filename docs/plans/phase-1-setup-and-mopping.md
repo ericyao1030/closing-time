@@ -60,7 +60,7 @@ unticked line is where to resume.**
 - [x] Wave 1: project setup
 - [x] Wave 2: room, page, publishing
 - [x] Wave 3: Player, Floor
-- [ ] Wave 4: full walk, commands
+- [x] Wave 4: full walk, commands
 - [ ] Milestone gate
 
 ## Files

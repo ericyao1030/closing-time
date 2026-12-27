@@ -158,4 +158,13 @@ worktree, the paths to the spec and plan, the one goal, the gates to pass and
 when to stop and ask.
 
 ## Commands
-None yet. Add install, run, test and lint commands here once they work.
+You need Node 26 (Node runs JavaScript outside the browser). Run these from the
+project folder.
+
+| Command | What it does |
+|---|---|
+| `npm install` | Downloads the tools the project uses. Run it first. |
+| `npm run dev` | Serves the game on your computer and prints the address to open. Press Ctrl+C to stop it. |
+| `npm test` | Runs all the tests. It fails if any test fails or coverage is below 100%. |
+| `npm run lint` | Checks the code for common mistakes. |
+| `npm run build` | Packs the game into the `dist/` folder, ready to publish. |
