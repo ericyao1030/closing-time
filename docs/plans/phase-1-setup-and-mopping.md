@@ -61,7 +61,7 @@ unticked line is where to resume.**
 - [x] Wave 2: room, page, publishing
 - [x] Wave 3: Player, Floor
 - [x] Wave 4: full walk, commands
-- [ ] Milestone gate
+- [x] Milestone gate (the web link is not checked yet: only the owner can do that)
 
 ## Files
 
