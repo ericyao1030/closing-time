@@ -1,6 +1,7 @@
 import {
-  AmbientLight, BackSide, BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, PerspectiveCamera, PointLight, Scene, WebGLRenderer,
+  AmbientLight, BackSide, BoxGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PointLight, RingGeometry, Scene,
+  WebGLRenderer,
 } from 'three';
 import { tuning } from '../content/tuning.js';
 
@@ -129,7 +130,6 @@ function createMop() {
     new CylinderGeometry(half * 0.7, half, headHeight, 12),
     new MeshLambertMaterial({ color: '#aaa494', flatShading: true }),
   );
-  head.position.y = headHeight / 2; // its underside is at the group's height
 
   const length = 1.6;
   const handle = new Mesh(
@@ -137,27 +137,55 @@ function createMop() {
     new CylinderGeometry(0.016, 0.016, length, 10).rotateX(Math.PI / 2).translate(0, 0, length / 2),
     new MeshLambertMaterial({ color: '#8a6238' }),
   );
-  handle.position.y = headHeight;
 
+  const shadow = createMopShadow();
   // Three.js checks each part's own layer, so setting the group's is not enough.
-  head.layers.set(mopLayer);
-  handle.layers.set(mopLayer);
-  const group = new Group().add(head, handle);
-  return { group, head, handle, last: null, distance: 0 };
+  for (const part of [head, handle, shadow]) part.layers.set(mopLayer);
+  const group = new Group().add(head, handle, shadow);
+  return { group, head, handle, shadow, last: null, distance: 0 };
+}
+
+// A dark round patch with a soft rim. The lamp casts no real shadows, and without
+// one a lifted mop looks as if it still touches the floor.
+function createMopShadow() {
+  const radius = tuning.mopWidth / 2;
+  const shape = new RingGeometry(0, radius, 32, 4).rotateX(-Math.PI / 2);
+  const { position } = shape.attributes;
+  const colours = [];
+  for (let point = 0; point < position.count; point += 1) {
+    const outward = Math.hypot(position.getX(point), position.getZ(point)) / radius;
+    colours.push(0, 0, 0, Math.min(0.85, 4 * (1 - outward)));
+  }
+  shape.setAttribute('color', new Float32BufferAttribute(colours, 4));
+  const shadow = new Mesh(shape, new MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false,
+  }));
+  shadow.position.y = 0.004; // just above the floor, or the two would flicker
+  return shadow;
 }
 
 function placeMop(parts, player, mop) {
-  const { group, head, handle } = parts;
+  const { group, head, handle, shadow } = parts;
   // Counting distance, not time, stops the wiggle when the player stops.
   if (mop.on && parts.last) parts.distance += Math.hypot(mop.x - parts.last.x, mop.y - parts.last.y);
   parts.last = { x: mop.x, y: mop.y };
 
-  group.position.set(mop.x, mop.on ? 0 : tuning.mopLift, mop.y);
+  group.position.set(mop.x, 0, mop.y);
   group.rotation.y = -player.heading;
   const wiggle = mop.on ? Math.sin(parts.distance / 0.5 * 2 * Math.PI) : 0; // once each half metre
   head.position.x = wiggle * 0.015;
   head.rotation.y = wiggle * 0.15;
   handle.position.x = head.position.x;
+
+  // On, the strands spread flat to the streak's width. Off, they hang in a tall
+  // bunch above their shadow. Lifting alone looked nearly the same in a still picture.
+  const height = headHeight * (mop.on ? 0.6 : 2);
+  const spread = mop.on ? 1 : 0.7;
+  const lift = mop.on ? 0 : tuning.mopLift;
+  head.scale.set(spread, height / headHeight, spread);
+  head.position.y = lift + height / 2;
+  handle.position.y = lift + height;
+  shadow.scale.setScalar(mop.on ? 1.2 : 1); // pressed down, only the rim shows
 
   // The hands are low, just in front and to the right, so the handle leaves the
   // bottom of the screen even when a wall pushes the mop closer.
