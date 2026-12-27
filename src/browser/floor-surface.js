@@ -30,7 +30,7 @@ varying vec3 worldSpot;
 const float ONE_PASS = 85.0 / 255.0; // as floor-picture.js stores it
 const float TILES_PER_METRE = 2.0;
 const vec3 PALE_TILE = vec3(0.38, 0.35, 0.31);
-const vec3 DARK_TILE = vec3(0.12, 0.11, 0.105);
+const vec3 DARK_TILE = vec3(0.205, 0.195, 0.19);
 const vec3 GRIME = vec3(0.100, 0.076, 0.048);
 const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118);
 const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068);
