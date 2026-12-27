@@ -58,15 +58,28 @@ float passesAt(vec2 place) {
   return texture2D(dots, place).r / ONE_PASS;
 }
 
-// How much the passes change across one square, so the dark line keeps the
-// same width beside a stain. A flat, fading area has no slope, so no line.
-float slopeAt(vec2 place) {
-  vec2 halfSquare = 0.5 / vec2(textureSize(dots, 0));
-  vec2 across = vec2(halfSquare.x, 0.0);
-  vec2 along = vec2(0.0, halfSquare.y);
-  return length(vec2(
-    passesAt(place + across) - passesAt(place - across),
-    passesAt(place + along) - passesAt(place - along)));
+// Whether one square is dirty: 1 or more passes left counts as 1, and a fading
+// square is in between.
+float dirtyDot(ivec2 square) {
+  ivec2 last = textureSize(dots, 0) - 1;
+  return min(texelFetch(dots, clamp(square, ivec2(0), last), 0).r / ONE_PASS, 1.0);
+}
+
+// Smooths between the four nearest dots. Counting a stain as 1 first matters:
+// smoothing its 3 would push the edge up to 6 cm out into clean floor.
+// Gives the dirt, and how steeply it changes across one square, which keeps the
+// dark line the same width everywhere. A flat, fading area has no slope, so no line.
+vec2 dirtAndSlopeAt(vec2 place) {
+  vec2 spot = place * vec2(textureSize(dots, 0)) - 0.5;
+  ivec2 square = ivec2(floor(spot));
+  vec2 part = fract(spot);
+  float a = dirtyDot(square);
+  float b = dirtyDot(square + ivec2(1, 0));
+  float c = dirtyDot(square + ivec2(0, 1));
+  float d = dirtyDot(square + ivec2(1, 1));
+  float dirt = mix(mix(a, b, part.x), mix(c, d, part.x), part.y);
+  float slope = length(vec2(mix(b - a, d - c, part.y), mix(c - a, d - b, part.x)));
+  return vec2(dirt, slope);
 }
 
 vec3 tileAt(vec2 spot) {
@@ -134,14 +147,15 @@ void main() {
   vec2 spot = worldSpot.xz;
   vec2 place = spot / roomSize;
   float passes = passesAt(place);
+  vec2 dirtAndSlope = dirtAndSlopeAt(place);
 
   // At most 0.15 either way, so a lone dirty square can never vanish.
   float ragged = 0.15 * (1.3 * (blotches(spot * 11.0) - 0.5) + 0.7 * (blotches(spot * 37.0) - 0.5));
-  float pastEdge = passes + ragged - 0.5;
-  float softness = clamp(fwidth(passes), 0.12, 0.35);
+  float pastEdge = dirtAndSlope.x + ragged - 0.5;
+  float softness = clamp(fwidth(dirtAndSlope.x), 0.12, 0.35);
   float dirty = smoothstep(-softness, softness, pastEdge);
 
-  float squaresPastEdge = pastEdge / max(slopeAt(place), 0.001);
+  float squaresPastEdge = pastEdge / max(dirtAndSlope.y, 0.001);
   float darkLine = smoothstep(-0.05, 0.08, squaresPastEdge) * (1.0 - smoothstep(0.2, 0.7, squaresPastEdge));
 
   vec3 tile = tileAt(spot);
