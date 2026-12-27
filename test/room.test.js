@@ -37,7 +37,7 @@ test('the room matches the spec', () => {
       { name: 'front left aisle machines', left: 2.0, top: 5.8, width: 3.0, depth: 1.0 },
       { name: 'front right aisle machines', left: 7.0, top: 5.8, width: 3.0, depth: 1.0 },
     ],
-    start: { x: 6.0, y: 8.2, heading: 0 },
+    start: { x: 6.0, y: 8.2, heading: 0, tilt: -25 * Math.PI / 180 },
     door: { left: 5.5, width: 1.0 },
     stainWidth: 0.6,
     stains: [

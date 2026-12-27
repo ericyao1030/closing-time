@@ -61,7 +61,7 @@ without spelling them out. Each has a test in the task named.
 The main session ticks a wave here, in that wave's last commit. **The first
 unticked line is where to resume.**
 
-- [ ] Wave 1: Three.js, new numbers
+- [x] Wave 1: Three.js, new numbers
 - [ ] Wave 2: tilt, cheaper search, wishes, session, speed, floor dots
 - [ ] Wave 3: one frame, controls, picture, floor surface, page
 - [ ] Wave 4: game loop, docs

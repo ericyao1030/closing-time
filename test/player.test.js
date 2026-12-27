@@ -33,30 +33,30 @@ function isAt(spot, x, y) {
 
 test('you walk at walking speed', () => {
   const { player } = walk(startingAt(3, 5), 0.5, { forward: 1 });
-  isAt(player, 3, 4.25);
+  isAt(player, 3, 4);
 });
 
 test('a diagonal is no faster', () => {
   const { player } = walk(open, 1, { forward: 1, sideways: 1 });
-  near(Math.hypot(player.x - 3, player.y - 4), 1.5);
+  near(Math.hypot(player.x - 3, player.y - 4), 2);
 });
 
 test('half a push is half speed', () => {
   const { player } = walk(open, 1, { forward: 0.5 });
-  near(Math.hypot(player.x - 3, player.y - 4), 0.75);
+  near(Math.hypot(player.x - 3, player.y - 4), 1);
 });
 
 test('backward and left work', () => {
-  const { player } = walk(open, 1, { forward: -1 });
-  isAt(player, 3, 5.5);
-  walk(open, 1, { sideways: -1 }, player);
-  isAt(player, 1.5, 5.5);
+  const { player } = walk(open, 0.5, { forward: -1 });
+  isAt(player, 3, 5);
+  walk(open, 0.5, { sideways: -1 }, player);
+  isAt(player, 2, 5);
 });
 
 test('you walk the way you face', () => {
   const { player } = walk(open, 0, { turn: Math.PI / 2 });
   walk(open, 1, { forward: 1 }, player);
-  isAt(player, 4.5, 4);
+  isAt(player, 5, 4);
 });
 
 test('a machine stops you', () => {
@@ -66,14 +66,14 @@ test('a machine stops you', () => {
 
 test('you slide along a machine', () => {
   const { player } = walk(startingAt(3, 3.5), 0.5, { forward: 1, sideways: 1 });
-  isAt(player, 3 + 0.75 / Math.SQRT2, 3.25);
+  isAt(player, 3 + 1 / Math.SQRT2, 3.25);
 });
 
 test('you do not stick to a machine', () => {
   const along = walk(startingAt(3, 3.25), 0.2, { sideways: 1 }).player;
-  isAt(along, 3.3, 3.25);
+  isAt(along, 3.4, 3.25);
   const away = walk(startingAt(3, 3.25), 1, { forward: -1 }).player;
-  isAt(away, 3, 4.75);
+  isAt(away, 3, 5.25);
 });
 
 test('each side of a machine stops you', () => {
@@ -129,8 +129,8 @@ function mopFrom(x, y) {
   return walk(startingAt(x, y), 0, {}).path.at(-1);
 }
 
-test('the mop is 0.9 m in front', () => {
-  isAt(mopFrom(4.5, 3.2), 4.5, 2.3);
+test('the mop is 1.4 m in front', () => {
+  isAt(mopFrom(4.5, 3.2), 4.5, 1.8);
 });
 
 test('the mop stops at a machine', () => {
@@ -155,7 +155,7 @@ test('the mop passes a corner to open floor', () => {
   const player = createPlayer(startingAt(4.5, 3.2));
   walk(testRoom, 0, { turn: -Math.PI / 4 }, player);
   const { path } = walk(testRoom, 0, { turn: Math.PI / 4 }, player);
-  isAt(path.at(-1), 4.5, 2.3);
+  isAt(path.at(-1), 4.5, 1.8);
 });
 
 // The longest jump between one mop position and the next.
@@ -172,7 +172,7 @@ test('a long walk is split up', () => {
 test('a quick turn is split up', () => {
   const { path } = walk(open, 0, { turn: 2 * Math.PI });
   assert.ok(path.length >= 126, `${path.length} positions`);
-  assert.ok(longestGap(path) <= 0.045 + 1e-9, `gap of ${longestGap(path)}`);
+  assert.ok(longestGap(path) <= 0.07 + 1e-9, `gap of ${longestGap(path)}`);
 });
 
 // Not a case anyone aims for, but the start of a step can leave you there.

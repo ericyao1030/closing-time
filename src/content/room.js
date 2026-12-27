@@ -13,7 +13,7 @@ export const room = {
     { name: 'front left aisle machines', left: 2.0, top: 5.8, width: 3.0, depth: 1.0 },
     { name: 'front right aisle machines', left: 7.0, top: 5.8, width: 3.0, depth: 1.0 },
   ],
-  start: { x: 6.0, y: 8.2, heading: 0 }, // 0 faces the back wall
+  start: { x: 6.0, y: 8.2, heading: 0, tilt: -25 * Math.PI / 180 }, // 0 faces the back wall; a tilt below 0 looks down
   door: { left: 5.5, width: 1.0 }, // on the front wall; it stays shut
   stainWidth: 0.6,
   stains: [

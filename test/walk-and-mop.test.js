@@ -81,14 +81,14 @@ const firstLap = [
 
 // Back to each stain: the points to walk through, the last one to stand at.
 const scrubRoute = [
-  { stain: [7.2, 8.4], walk: [[6.3, 8.4]] },
-  { stain: [3.2, 7.8], walk: [[6, 7.9], [4.1, 7.8]] },
-  { stain: [1.0, 3.3], walk: [[1, 7.8], [1, 4.2]] },
-  { stain: [3.5, 1.8], walk: [[1, 1.8], [2.6, 1.8]] },
-  { stain: [6.0, 4.8], walk: [[6, 1.8], [6, 3.9]] },
-  { stain: [8.4, 4.6], walk: [[6, 4.6], [7.5, 4.6]] },
-  { stain: [10.2, 1.2], walk: [[6, 4.6], [6, 2.1], [10.2, 2.1]] },
-  { stain: [11.0, 6.3], walk: [[11, 2.1], [11, 5.4]] },
+  { stain: [11.0, 6.3], walk: [[11, 4.9]] },
+  { stain: [7.2, 8.4], walk: [[11, 7.9], [5.8, 8.4]] },
+  { stain: [3.2, 7.8], walk: [[4.6, 7.8]] },
+  { stain: [1.0, 3.3], walk: [[1, 7.8], [1, 4.7]] },
+  { stain: [3.5, 1.8], walk: [[1, 1.8], [2.1, 1.8]] },
+  { stain: [6.0, 4.8], walk: [[6, 1.8], [6, 3.4]] },
+  { stain: [8.4, 4.6], walk: [[6, 4.6], [7.0, 4.6]] },
+  { stain: [10.2, 1.2], walk: [[6, 4.6], [6, 1.8], [8.8, 1.2]] },
 ];
 
 function isInAStain(column, row) {
@@ -140,7 +140,7 @@ test('a fast swing leaves no gaps', () => {
   for (let row = 0; row < floor.rows; row += 1) {
     for (let column = 0; column < floor.columns; column += 1) {
       const fromYou = Math.hypot((column + 0.5) * 0.1 - 2, (row + 0.5) * 0.1 - 2);
-      if (fromYou < 0.7 || fromYou > 1.1) continue;
+      if (fromYou < 1.2 || fromYou > 1.6) continue;
       swept += 1;
       if (passesLeft(floor, column, row) > 0) missed.push({ column, row });
     }
