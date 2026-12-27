@@ -127,8 +127,9 @@ break.
 | **Our own wall blocking** | The room is flat and nothing falls, so simple shapes are enough. | A physics library. |
 | **GitHub Pages**, free website hosting | It gives a direct link and needs no server of our own. | itch.io, which places the game inside its own page. |
 
-Three.js and Vite are the only two add-ons. Anything else needs the owner's
-approval first.
+Three.js, Vite and ESLint are the only add-ons. ESLint checks the code for common
+mistakes while we work, and players never download it. Anything else needs the
+owner's approval first.
 
 With a free GitHub account, GitHub Pages needs the code to be public. The owner
 has accepted this. The packed game is ordinary files, so it can be moved.
@@ -222,5 +223,6 @@ We compared three ways to build the game, and the owner chose the first.
 - The look of the room.
 - Which songs, and what style.
 - The odd little detail.
-- The size of the floor squares, and all other tuning numbers.
+- Tuning numbers. `docs/specs/phase-1-setup-and-mopping.md` sets the size of the
+  floor squares and the first mopping numbers.
 - Exactly how the raccoon chooses his next prank.
