@@ -57,7 +57,7 @@ but does not spell out. Each has a test in the task named.
 The main session ticks a wave here, in that wave's last commit. **The first
 unticked line is where to resume.**
 
-- [ ] Wave 1: project setup
+- [x] Wave 1: project setup
 - [ ] Wave 2: room, page, publishing
 - [ ] Wave 3: Player, Floor
 - [ ] Wave 4: full walk, commands
