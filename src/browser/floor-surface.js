@@ -1,5 +1,5 @@
 import {
-  DataTexture, LinearFilter, PlaneGeometry, RedFormat, UnsignedByteType, Vector3, Vector4,
+  DataTexture, LinearFilter, LinearMipmapLinearFilter, PlaneGeometry, RedFormat, UnsignedByteType, Vector3, Vector4,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { tuning } from '../content/tuning.js';
@@ -112,6 +112,10 @@ vec3 blurredMirror(vec2 spot) {
   vec2 middle = mirrorSpot.xy / mirrorSpot.w;
   // Uneven vinyl bends the reflection a little.
   middle += 0.008 * (vec2(blotches(spot * 3.0), blotches(spot * 3.0 + 40.0)) - 0.5);
+  // The samples are a few dots apart. Reading a copy shrunk to match skips no dots,
+  // which would show as stripes in the lamp's reflection.
+  float dotsApart = BLUR_SIZE.y * float(textureSize(tDiffuse, 0).y) * 2.0 / sqrt(float(BLUR_SAMPLES));
+  float shrunk = log2(max(dotsApart, 1.0));
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int i = 0; i < BLUR_SAMPLES; i += 1) {
@@ -120,7 +124,7 @@ vec3 blurredMirror(vec2 spot) {
     float turn = float(i) * 2.399963;
     float weight = 1.0 - 0.7 * outward * outward;
     vec2 place = middle + BLUR_SIZE * outward * vec2(cos(turn), sin(turn));
-    total += weight * textureLod(tDiffuse, place, 0.0).rgb;
+    total += weight * textureLod(tDiffuse, place, shrunk).rgb;
     weights += weight;
   }
   return total / weights;
@@ -195,6 +199,10 @@ export function createFloorSurface(room, picture, camera) {
   // Reflector copies the textures it is given, and a copy would never change.
   const dots = createDotsTexture(picture);
   mesh.material.uniforms.dots.value = dots;
+  // Makes the shrunken copies that the blur reads.
+  const mirror = mesh.getRenderTarget().texture;
+  mirror.generateMipmaps = true;
+  mirror.minFilter = LinearMipmapLinearFilter;
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(width / 2, 0, depth / 2);
   // The mop is on layer 1, so this keeps it out of the mirror.
