@@ -195,7 +195,7 @@ are checked early.
 | Mopping does not feel good | Test it at phase 2, before the story exists. |
 | No suitable raccoon model | Stop searching after half a day and build him from shapes. |
 | Too slow on a five-year-old laptop | Phase 2 gives an early warning on a slowed-down modern laptop, and a real one is tried at phases 6 and 7. Simplify the look first. |
-| Escape and resuming behave differently between browsers. A browser may briefly refuse to take back control of the pointer after Escape. | Check Chrome, Safari and Firefox at phase 2, and Edge at phase 7. If refused, stay paused and ask for another click. |
+| Escape and resuming behave differently between browsers. A browser may briefly refuse to take back control of the pointer after Escape. | Check Chrome and Safari at phase 2, and Edge and Firefox at phase 7. If refused, stay paused and ask for another click. |
 
 ## How we check it
 

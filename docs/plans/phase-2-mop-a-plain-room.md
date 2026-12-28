@@ -66,7 +66,8 @@ unticked line is where to resume.**
 - [x] Wave 3: one frame, controls, picture, floor surface, page
 - [x] Wave 4: game loop, docs
 - [x] Wave 5: first fixes from the trial run
-- [ ] Owner's checks passed
+- [x] Owner's checks passed, except those the owner skipped: Firefox, Edge and a second
+  "feels good" go on another day
 - [ ] Milestone gate
 
 ## Tasks and waves
@@ -984,7 +985,7 @@ Open the address it prints. Press Ctrl+C in the terminal when you have finished.
 - [ ] Go back to the game and play the same three minutes, with the same limits. Then set CPU back
   to no slowdown. This is a good warning, but cannot prove that an older laptop will cope.
 
-**4. Does it feel good?** Do this twice, **on different days**, using only the trackpad and the plain
+**4. Does it feel good?** (The owner later skipped the second go.) Do this twice, **on different days**, using only the trackpad and the plain
 address. Reload, then mop until the floor is clean or you have had enough. Write down how long it
 took. It passes only if all six answers are yes, both times:
 
@@ -995,7 +996,7 @@ took. It passes only if all six answers are yes, both times:
 - [ ] Was scrubbing a stubborn stain satisfying, not annoying?
 - [ ] Were your hand and eyes comfortable, with no queasiness?
 
-**5. Other browsers.** Do this in Chrome, Safari and Firefox. The owner left Edge for
+**5. Other browsers.** Do this in Chrome and Safari. The owner left Edge and Firefox for
 phase 7:
 
 - [ ] Click to start, walk with W, A, S, D and the arrow keys, look around, and mop by clicking and

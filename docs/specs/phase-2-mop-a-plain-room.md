@@ -459,14 +459,16 @@ left-out list. The main session does that when it joins the wave, so no two task
 **Owner only.** Report these as "not checked yet" until the owner has done them:
 
 - [ ] The normal and tougher speed checks pass on the owner's laptop.
-- [ ] All six "feels good" answers are yes, in two goes on different days, using only a
-      trackpad.
+- [ ] All six "feels good" answers are yes in one go, using only a trackpad.
 - [ ] The room is as dark as the mockup, and a clean streak is obvious.
-- [ ] Walking, looking, mopping, pausing and resuming work in Chrome, Safari and Firefox.
+- [ ] Walking, looking, mopping, pausing and resuming work in Chrome and Safari.
 - [ ] After the merge and push, the public link opens the game.
 
 **Not checked in this phase:**
 
 - A real laptop about five years old. That is checked in phase 6.
-- Edge. The owner chose to leave it out here, because it is built on the same base as
-  Chrome. A problem that only Edge has could go unnoticed until the last check in phase 7.
+- Edge and Firefox. The owner left them out to move faster. Edge is built on the same base
+  as Chrome, but Firefox is not, and nobody has tried the game in it. A problem in either
+  could go unnoticed until the last check in phase 7.
+- A second "feels good" go on another day. The owner skipped it after six yeses in the
+  first, so we don't know whether mopping stays fun once it is no longer new.
