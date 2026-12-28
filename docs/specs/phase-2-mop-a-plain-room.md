@@ -326,7 +326,8 @@ answer:
 6. Were your hand and eyes comfortable, with no queasiness?
 
 **It passes only if all six answers are yes. (owner)** Play twice, on different days,
-because almost anything is fun for two minutes. **(ours)** For any no, change one
+because almost anything is fun for two minutes. The owner later skipped the second go to
+move faster. **(ours)** For any no, change one
 thing at a time and play again.
 
 A perfect player would need at least 75 seconds to cover the floor by walking alone.

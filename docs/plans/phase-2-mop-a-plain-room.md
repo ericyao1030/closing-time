@@ -68,7 +68,7 @@ unticked line is where to resume.**
 - [x] Wave 5: first fixes from the trial run
 - [x] Owner's checks passed, except those the owner skipped: Firefox, Edge and a second
   "feels good" go on another day
-- [ ] Milestone gate
+- [x] Milestone gate
 
 ## Tasks and waves
 
