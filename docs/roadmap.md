@@ -104,8 +104,8 @@ phase 6.
 - You can mop the room using only a trackpad, and you want to keep going.
 - You can always see whether you are mopping, and a clean streak is obvious.
 - It passes the speed check on the owner's laptop, an Apple M2 Pro.
-- Walking, looking, mopping, pausing and resuming work in Chrome, Edge, Safari
-  and Firefox.
+- Walking, looking, mopping, pausing and resuming work in Chrome, Safari and
+  Firefox. Edge waits for the last check in phase 7.
 
 **If mopping is dull or slow, stop and fix it here.** Do not start phase 3.
 

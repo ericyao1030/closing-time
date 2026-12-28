@@ -462,9 +462,11 @@ left-out list. The main session does that when it joins the wave, so no two task
 - [ ] All six "feels good" answers are yes, in two goes on different days, using only a
       trackpad.
 - [ ] The room is as dark as the mockup, and a clean streak is obvious.
-- [ ] Walking, looking, mopping, pausing and resuming work in Chrome, Edge, Safari and
-      Firefox.
+- [ ] Walking, looking, mopping, pausing and resuming work in Chrome, Safari and Firefox.
 - [ ] After the merge and push, the public link opens the game.
 
-**Not checked in this phase:** a real laptop about five years old. That is checked in
-phase 6.
+**Not checked in this phase:**
+
+- A real laptop about five years old. That is checked in phase 6.
+- Edge. The owner chose to leave it out here, because it is built on the same base as
+  Chrome. A problem that only Edge has could go unnoticed until the last check in phase 7.

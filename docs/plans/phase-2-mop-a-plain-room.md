@@ -995,7 +995,8 @@ took. It passes only if all six answers are yes, both times:
 - [ ] Was scrubbing a stubborn stain satisfying, not annoying?
 - [ ] Were your hand and eyes comfortable, with no queasiness?
 
-**5. Other browsers.** Do this in Chrome, Edge, Safari and Firefox:
+**5. Other browsers.** Do this in Chrome, Safari and Firefox. The owner left Edge for
+phase 7:
 
 - [ ] Click to start, walk with W, A, S, D and the arrow keys, look around, and mop by clicking and
   by holding the space bar.
