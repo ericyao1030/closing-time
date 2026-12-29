@@ -1,11 +1,14 @@
 import { createControls, canHoldPointer } from './browser/controls.js';
 import { createFloorSurface, resizeFloorSurface, updateFloorSurface } from './browser/floor-surface.js';
 import { canDraw, createPicture, drawPicture, pictureSize, resizePicture } from './browser/picture.js';
+import { createRaccoonShape, drawRaccoon } from './browser/raccoon-shape.js';
 import { lookSlider, showBroken, showSessionText, showSpeed } from './browser/screen-text.js';
 import { room } from './content/room.js';
+import { sillyPlaces, tricks } from './content/tricks.js';
 import { createFloorPicture, fadeFloorPicture } from './game/floor-picture.js';
-import { frameSeconds, playFrame } from './game/frame.js';
+import { frameSeconds, playFrame, playNight } from './game/frame.js';
 import { createMessPicture, updateMessPicture } from './game/mess-picture.js';
+import { raccoonLook } from './game/raccoon-look.js';
 import {
   broke, clicked, createSession, lookedAway, pointerGained, pointerLost, pointerRefused, sessionText,
 } from './game/session.js';
@@ -17,6 +20,8 @@ import {
 } from './game/wishes.js';
 import { createFloor } from './rules/floor.js';
 import { createPlayer } from './rules/player.js';
+import { createRaccoon } from './rules/raccoon.js';
+import { createRoutes } from './rules/routes.js';
 
 const readoutGap = 500; // milliseconds; writing it every frame would slow the game
 
@@ -73,6 +78,8 @@ function startGame() {
 
   const player = createPlayer(room);
   const floor = createFloor(room);
+  const raccoon = createRaccoon(createRoutes(room), { tricks, sillyPlaces }, Math.random);
+  const night = { player, floor, room, raccoon };
   const floorPicture = createFloorPicture(floor);
   const messPicture = createMessPicture(floor);
   const picture = createPicture(holder, room, () => {
@@ -80,10 +87,11 @@ function startGame() {
     showBroken('Something broke. Reload the page to try again.', 'The browser lost the 3D drawing.');
   });
   const surface = createFloorSurface(room, floorPicture, messPicture, picture.camera);
-  picture.scene.add(surface.mesh);
+  const raccoonShape = createRaccoonShape();
+  picture.scene.add(surface.mesh, raccoonShape.group);
 
   // A step that takes no time and wishes for nothing says where the mop starts.
-  let mop = playFrame({ player, floor, room }, 0, takeWishes(input, lookSlider()));
+  let mop = playFrame(night, 0, takeWishes(input, lookSlider()));
 
   resize();
   window.addEventListener('resize', resize);
@@ -127,14 +135,14 @@ function startGame() {
     const wishes = takeWishes(input, lookSlider());
 
     const rulesStart = performance.now();
-    mop = playFrame({ player, floor, room }, seconds, wishes);
+    mop = playNight(night, seconds, wishes);
     const rulesTime = performance.now() - rulesStart;
 
     // Ask both every time, or a fading floor would hold up the mess.
     const floorChanged = fadeFloorPicture(floorPicture, floor, seconds);
     const messChanged = updateMessPicture(messPicture, floor);
     if (floorChanged || messChanged) updateFloorSurface(surface);
-    drawPicture(picture, player, mop);
+    draw();
 
     if (mode !== 'off') {
       countFrame(log, now, rulesTime);
@@ -147,6 +155,13 @@ function startGame() {
     nextFrame = requestAnimationFrame(frame);
   }
 
+  // Every picture places him first, even the one before play starts, or he would
+  // show up in a corner of the room before he has come out.
+  function draw() {
+    drawRaccoon(raccoonShape, raccoonLook(raccoon, player, floor));
+    drawPicture(picture, player, mop);
+  }
+
   function showReadout() {
     if (mode !== 'off') showSpeed(speedText(log, pictureSize(picture)));
   }
@@ -157,6 +172,6 @@ function startGame() {
     );
     const { width, height } = pictureSize(picture);
     resizeFloorSurface(surface, width, height);
-    drawPicture(picture, player, mop);
+    draw();
   }
 }
