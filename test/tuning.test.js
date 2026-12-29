@@ -34,7 +34,6 @@ test('tuning numbers match the spec', () => {
     bumpDistance: 0.5,
     shortestHide: 8,
     longestHide: 15,
-    firstVisitDelay: 20,
     retryTime: 1,
     stareTime: 2,
     pushTime: 0.5,

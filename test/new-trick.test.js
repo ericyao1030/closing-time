@@ -8,7 +8,7 @@ import { playNight } from '../src/game/frame.js';
 import { pickTrick } from '../src/rules/choosing.js';
 import { addMess, createFloor, messCount } from '../src/rules/floor.js';
 import { createPlayer } from '../src/rules/player.js';
-import { canShoo, createRaccoon } from '../src/rules/raccoon.js';
+import { canShoo, createRaccoon, startVisit } from '../src/rules/raccoon.js';
 import { canStand, createRoutes } from '../src/rules/routes.js';
 import { headingTo, nothingBetween } from '../src/rules/sight.js';
 import { cleanAll, numbersFrom } from './raccoon-help.js';
@@ -19,6 +19,7 @@ const picnic = {
 };
 const allTricks = [...tricks, picnic];
 const spill = tricks.find(({ name }) => name === 'spill');
+const sit = tricks.find(({ name }) => name === 'sit');
 
 const routes = createRoutes(room);
 const frame = 0.05;
@@ -39,11 +40,14 @@ function playUntil(night, isDone) {
   }
 }
 
-// A night on which his first visit is the made-up trick.
+// A night on which the first prank he chooses for himself is the made-up trick.
 function picnicNight() {
   for (let seed = 1; seed <= 100; seed += 1) {
     const night = newNight(seed);
-    playUntil(night, ({ trick }) => trick);
+    // An ordinary visit takes the place of his planned first prank, and leaves no mess.
+    startVisit(night.raccoon, { trick: sit, place: { x: 6, y: 6.8 } }, night);
+    playUntil(night, ({ doing }) => doing === 'hidden');
+    playUntil(night, ({ trick }) => trick !== sit);
     if (night.raccoon.trick === picnic) return night;
   }
   return assert.fail('he never picked the picnic');

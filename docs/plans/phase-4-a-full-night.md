@@ -53,7 +53,7 @@ These situations are likely to catch a player out, and the spec only hints at th
 The main session ticks a wave here, in that wave's last commit. **The first unticked line is where to resume.**
 
 - [x] Wave 1: numbers and places, words, grid sums, session, refilling the floor picture
-- [ ] Wave 2: Slush, lessons, captions, sight, blocking, the first prank
+- [x] Wave 2: Slush, lessons, captions, sight, blocking, the first prank
 - [ ] Wave 3: his part in the story, pointing, mess dots, the Night
 - [ ] Wave 4: his look, one frame, who gets the click
 - [ ] Wave 5: running a whole shift

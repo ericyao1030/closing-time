@@ -31,7 +31,6 @@ export const tuning = Object.freeze({
   bumpDistance: 0.5, // metres; walking this close shoos him
   shortestHide: 8, // seconds
   longestHide: 15, // seconds
-  firstVisitDelay: 20, // seconds after the first clean
   retryTime: 1, // seconds, when nothing fits
   stareTime: 2, // seconds
   pushTime: 0.5, // seconds

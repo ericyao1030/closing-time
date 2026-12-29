@@ -36,43 +36,6 @@ function runUntil(raccoon, world, doing, limit = 60) {
   }
 }
 
-test('he waits for the first clean', () => {
-  const raccoon = newRaccoon(always(0.4));
-  const world = { ...grimyWorld(true), floor: createFloor(room) };
-  for (let i = 0; i < 6000; i += 1) {
-    stepRaccoon(raccoon, world, 0.1);
-    assert.equal(raccoon.doing, 'waiting');
-  }
-  mopFloor(world.floor, world.mop);
-  stepRaccoon(raccoon, world, 0.1);
-  assert.equal(raccoon.doing, 'hidden');
-});
-
-test('his first visit is 20 seconds after it', () => {
-  // A chance of 0 would mean a silly place, if this were not his first visit.
-  const raccoon = newRaccoon(always(0));
-  const world = grimyWorld(true);
-  stepRaccoon(raccoon, world, 19.9);
-  assert.equal(raccoon.doing, 'hidden');
-  stepRaccoon(raccoon, world, 0.2);
-  assert.equal(raccoon.doing, 'squeezing out');
-  near(raccoon.timeLeft, 0.4);
-  assert.deepEqual(raccoon.place, { x: 6, y: 6.8 });
-});
-
-test('he keeps trying until something fits', () => {
-  const raccoon = newRaccoon(always(0.4));
-  const world = grimyWorld(false);
-  pass(raccoon, world, 25.5);
-  assert.equal(raccoon.doing, 'hidden');
-  world.mop.on = true;
-  pass(raccoon, world, 0.4);
-  assert.equal(raccoon.doing, 'hidden');
-  pass(raccoon, world, 0.2);
-  assert.equal(raccoon.doing, 'squeezing out');
-  near(raccoon.timeLeft, 0.4);
-});
-
 test('he hides for 8 to 15 seconds', () => {
   for (const [number, seconds] of [[0, 8], [0.5, 11.5]]) {
     const raccoon = newRaccoon(always(number));
@@ -93,6 +56,9 @@ test('a silly visit starts out of view', () => {
   const raccoon = newRaccoon(chance);
   const world = grimyWorld(true);
   const { player, mop } = world;
+  // An ordinary visit takes the place of his planned first prank.
+  startVisit(raccoon, { trick: tricks[2], place: { x: 6, y: 6.8 } }, world);
+  runUntil(raccoon, world, 'hidden');
   // One prank first. With the mop off after that, only silly places fit.
   runUntil(raccoon, world, 'sitting');
   mop.on = false;
@@ -283,7 +249,7 @@ test('one very long step is the same as many short ones', () => {
     let taken = 0;
     // On this night he never comes within a metre of the player. Nearer, he could be
     // walked into, and one long step has only one moment to notice that.
-    const numbers = numbersFrom(6);
+    const numbers = numbersFrom(19);
     // Choosing for ever without passing any time would freeze here, so it fails instead.
     const chance = () => {
       taken += 1;

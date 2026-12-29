@@ -2,7 +2,8 @@
 // turns up in a silly place, and goes away again.
 import { tuning } from '../content/tuning.js';
 import { chooseVisit, createMemory, holdGrudge } from './choosing.js';
-import { anythingCleaned } from './floor.js';
+import { messCount } from './floor.js';
+import { findPlace } from './places.js';
 import { nearestStanding, routesTo } from './routes.js';
 import { headingTo, isInReach, isInView } from './sight.js';
 import { wayIn, wayOut } from './ways.js';
@@ -27,17 +28,22 @@ const acts = {
   hide: { doing: 'hidden', start: pickHideTime, go: wait },
   'stay hidden': { doing: 'hidden', go: wait },
   choose: { start: choose },
+  'stare until seen': { doing: 'staring', start: startWatching, go: stareUntilSeen },
+  'keep waiting': { doing: 'waiting', go: wait },
+  'look for a streak': { start: lookForStreak },
 };
 
 // How every visit ends, whatever he did.
-function goodbye(lookBack = tuning.firstLookBack) {
+function wayHome(lookBack = tuning.firstLookBack) {
   return [
     { do: 'leave' },
     { do: 'look back', seconds: lookBack },
     { do: 'squeeze in', seconds: tuning.squeezeTime },
-    { do: 'hide' },
-    { do: 'choose' },
   ];
+}
+
+function goodbye(lookBack) {
+  return [...wayHome(lookBack), { do: 'hide' }, { do: 'choose' }];
 }
 
 const underMachines = ['waiting', 'hidden', 'squeezing out', 'squeezing in'];
@@ -50,16 +56,20 @@ export function createRaccoon(routes, lists, chance) {
     routes, lists, chance,
     memory: createMemory(),
     x: 0, y: 0, height: 0, heading: 0,
-    doing: 'waiting', go: waitForFirstClean, timeLeft: 0,
+    doing: 'waiting', go: waitForStreak, timeLeft: 0,
     gap: null, place: null,
     trick: null, // the prank he came out for, if any
     // Still to do, after the one he is on.
-    steps: [{ do: 'stay hidden', seconds: tuning.firstVisitDelay }, { do: 'choose' }],
+    steps: [{ do: 'look for a streak' }],
+    // For his first prank: seconds until he sits by the mop instead, whether that has come due
+    // before, and whether you have missed a trot since. Null once you have seen enough of him,
+    // or nothing may bring that prank back.
+    plan: { backupIn: tuning.firstPrankBackup, isLate: false, missedLate: false },
     shoos: 0, // so far tonight
     isRunning: false, // home, after a shoo
     points: [], // still to pass on his way
     partLeft: 0, // seconds until he looks for the mop, or at you, again
-    isSeen: false, seenLeft: 0, // in a silly place: in view now, and for how much longer
+    isSeen: false, seenLeft: 0, // while he waits to be seen: in view now, and for how much longer
     carrying: null,
     cup: null, // the one standing on the floor
     litter: [], // the ones lying where they spilled
@@ -75,6 +85,7 @@ function checkSteps({ name, steps }) {
 }
 
 export function startVisit(raccoon, visit, world) {
+  raccoon.plan = null;
   planVisit(raccoon, visit, world);
   startNext(raccoon, world);
 }
@@ -105,15 +116,58 @@ function choose(raccoon, world) {
 export function stepRaccoon(raccoon, world, seconds) {
   const events = [];
   let left = seconds;
-  // Time left over from one step goes to the next, so slow frames lose none.
   while (left > 0) {
-    const unused = raccoon.go(raccoon, world, left, events);
-    if (unused === null) break;
-    left = unused;
-    startNext(raccoon, world);
+    // A long step is split at the moment the backup is due.
+    const part = Math.min(left, raccoon.plan?.backupIn ?? Infinity);
+    if (raccoon.plan) raccoon.plan.backupIn -= part;
+    act(raccoon, world, part, events);
+    if (raccoon.plan?.backupIn <= 1e-9) startBackup(raccoon, world);
+    left -= part;
   }
   if (isBumped(raccoon, world.player)) shooRaccoon(raccoon, world.player);
   return events;
+}
+
+function act(raccoon, world, seconds, events) {
+  let left = seconds;
+  // Time left over from one step goes to the next, so slow frames lose none.
+  while (left > 0) {
+    const unused = raccoon.go(raccoon, world, left, events);
+    if (unused === null) return;
+    left = unused;
+    startNext(raccoon, world);
+  }
+}
+
+function startBackup(raccoon, world) {
+  const visit = findBackup(raccoon, world);
+  if (!visit) {
+    Object.assign(raccoon.plan, { isLate: true, backupIn: tuning.retryTime });
+    return;
+  }
+  raccoon.memory.lastTrick = visit.trick;
+  if (['waiting', 'hidden'].includes(raccoon.doing)) {
+    startVisit(raccoon, visit, world);
+    return;
+  }
+  // He goes straight from where he is, as coming out of another gap would be a jump.
+  const steps = [...restOfSqueeze(raccoon), ...visit.trick.steps, ...goodbye()];
+  Object.assign(raccoon, visit, { steps, plan: null, isRunning: false });
+  startNext(raccoon, world);
+}
+
+// Unlike his usual sit, it does not matter whether the mop is on.
+function findBackup(raccoon, { player, mop }) {
+  if (distance(player, mop) < tuning.mopFromPlayer) return null;
+  const { x, y } = nearestStanding(raccoon.routes, mop);
+  return { trick: trickNamed(raccoon, 'sit'), place: { x, y } };
+}
+
+// Partly under a machine, he comes out from as deep as he has got.
+function restOfSqueeze({ doing, timeLeft }) {
+  if (doing === 'squeezing out') return [{ do: 'squeeze out', seconds: timeLeft }];
+  if (doing === 'squeezing in') return [{ do: 'squeeze out', seconds: tuning.squeezeTime - timeLeft }];
+  return [];
 }
 
 function isBumped(raccoon, player) {
@@ -132,6 +186,7 @@ export function shooRaccoon(raccoon, player) {
   if (onHisWayHome.includes(raccoon.doing)) return;
   const lookBack = Math.min(tuning.firstLookBack + tuning.lookBackGrowth * raccoon.shoos, tuning.longestLookBack);
   Object.assign(raccoon, { carrying: null, cup: null, steps: [...hopFrom(raccoon), ...goodbye(lookBack)] });
+  raccoon.plan = null;
   raccoon.shoos += 1;
   if (raccoon.trick) holdGrudge(raccoon.memory, raccoon.trick);
   startNext(raccoon, { player });
@@ -149,8 +204,62 @@ function startNext(raccoon, world) {
   if (!go) startNext(raccoon, world);
 }
 
-function waitForFirstClean(raccoon, { floor }, seconds) {
-  return anythingCleaned(floor) ? seconds : null;
+function waitForStreak({ plan }, { floor }, seconds) {
+  return floor.cleanings >= tuning.firstPrankSquares || plan.isLate ? seconds : null;
+}
+
+function lookForStreak(raccoon, world) {
+  const { plan } = raccoon;
+  // Once late, each look tries both pranks, so the backup no longer needs its own clock.
+  if (plan.isLate) plan.backupIn = Infinity;
+  const sit = plan.isLate ? findBackup(raccoon, world) : null;
+  // Another missed trot would take too long, so after one he sits if he can.
+  const trot = sit && plan.missedLate ? null : findTrot(raccoon, world);
+  const visit = trot ?? sit;
+  if (!visit) {
+    // He has a gap once he has been out, and only then is he hiding.
+    const stay = raccoon.gap ? 'stay hidden' : 'keep waiting';
+    raccoon.steps = [{ do: stay, seconds: tuning.retryTime }, { do: 'look for a streak' }];
+    return;
+  }
+  planVisit(raccoon, visit, world);
+  raccoon.memory.lastTrick = visit.trick;
+  if (trot) raccoon.steps = raccoon.steps.map(untilSeen);
+  else raccoon.plan = null;
+}
+
+function findTrot(raccoon, world) {
+  const { floor } = world;
+  if (floor.cleanings < tuning.firstPrankSquares || messCount(floor) >= tuning.mostMesses) return null;
+  const trick = trickNamed(raccoon, 'trot');
+  const place = findPlace(trick.place, world, raccoon.routes, raccoon.chance);
+  return place && { trick, place };
+}
+
+function untilSeen(step) {
+  return step.do === 'stare' ? { do: 'stare until seen', seconds: tuning.firstPrankGiveUp } : step;
+}
+
+function startWatching(raccoon) {
+  Object.assign(raccoon, { partLeft: 0, seenLeft: tuning.firstPrankSeen });
+}
+
+function stareUntilSeen(raccoon, world, seconds) {
+  const unused = waitToBeSeen(raccoon, world, seconds);
+  if (unused === null) return null;
+  if (raccoon.seenLeft > 1e-9) {
+    raccoon.plan.missedLate = raccoon.plan.isLate;
+    raccoon.steps = [...wayHome(), { do: 'look for a streak' }];
+  } else {
+    raccoon.plan = null;
+    const stared = tuning.firstPrankGiveUp - raccoon.timeLeft;
+    raccoon.steps.unshift({ do: 'stare', seconds: Math.max(tuning.stareTime - stared, 0) });
+  }
+  return unused;
+}
+
+function trickNamed({ lists }, name) {
+  return lists.tricks.find((trick) => trick.name === name);
 }
 
 function pickHideTime(raccoon) {
