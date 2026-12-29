@@ -111,12 +111,26 @@ function createMachine({ name, left, top, width, depth }) {
   const middle = left + width / 2;
   const body = box(width, tuning.machineHeight, depth, new MeshLambertMaterial({ color: '#454350' }));
   body.position.set(middle, tuning.machineHeight / 2, top + depth / 2);
-  if (!screenColours[name]) return [body];
+  const gap = createDarkStrip(width, depth);
+  gap.position.set(middle, gap.position.y, top + depth / 2);
+  if (!screenColours[name]) return [body, gap];
 
   const thickness = 0.02;
   const screen = box(0.9, 0.55, thickness, new MeshBasicMaterial({ color: screenColours[name] }));
   screen.position.set(middle, 1.35, top + depth + thickness / 2);
-  return [body, screen];
+  return [body, gap, screen];
+}
+
+// Reads as the space underneath, where the raccoon gets in and out.
+function createDarkStrip(width, depth) {
+  const height = 0.12;
+  const proud = 0.005; // flush with the sides, the two would flicker
+  const strip = box(
+    width + 2 * proud, height, depth + 2 * proud,
+    new MeshBasicMaterial({ color: '#08080a' }), // unlit, so no lamp can grey it
+  );
+  strip.position.y = height / 2;
+  return strip;
 }
 
 function box(width, height, depth, material) {
