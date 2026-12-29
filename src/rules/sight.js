@@ -11,19 +11,34 @@ export function nothingBetween(from, to, machines) {
 }
 
 // How far you would have to turn to face the spot, however often you have spun round.
-function turnTo(player, spot) {
+export function turnTowards(player, spot) {
   const turn = headingTo(player, spot) - player.heading;
-  return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+  return Math.atan2(Math.sin(turn), Math.cos(turn));
+}
+
+export function liftTowards(player, spot) {
+  const level = Math.hypot(spot.x - player.x, spot.y - player.y);
+  return Math.atan2(spot.height - tuning.eyeHeight, level) - player.tilt;
+}
+
+export function isLookingAtSwitch(player, lightSwitch, machines) {
+  return Math.hypot(lightSwitch.x - player.x, lightSwitch.y - player.y) <= tuning.switchReach
+    && angleFromView(player, lightSwitch) <= tuning.switchAngle
+    && nothingBetween(player, lightSwitch, machines);
+}
+
+export function seesEyes(player, eyes) {
+  return angleFromView(player, eyes) <= tuning.eyesAngle;
 }
 
 export function isInView(player, spot, machines) {
-  return turnTo(player, spot) <= tuning.viewAngle
+  return Math.abs(turnTowards(player, spot)) <= tuning.viewAngle
     && nothingBetween(player, spot, machines);
 }
 
 export function isInReach(player, spot, machines) {
   return Math.hypot(spot.x - player.x, spot.y - player.y) <= tuning.shooDistance
-    && turnTo(player, spot) <= tuning.shooAngle
+    && Math.abs(turnTowards(player, spot)) <= tuning.shooAngle
     && nothingBetween(player, spot, machines);
 }
 
@@ -34,7 +49,8 @@ function angleFromView({ x, y, heading, tilt }, spot) {
   const down = spot.y - y;
   const along = Math.cos(tilt) * (across * Math.sin(heading) - down * Math.cos(heading))
     + Math.sin(tilt) * up;
-  return Math.acos(along / Math.hypot(across, up, down));
+  // Looking dead at the spot can round to a hair over 1, which has no angle
+  return Math.acos(Math.min(along / Math.hypot(across, up, down), 1));
 }
 
 export function isOutOfSight(player, spot, machines) {

@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { room } from '../src/content/room.js';
-import { headingTo, isInReach, isInView, isOutOfSight } from '../src/rules/sight.js';
+import { places, room } from '../src/content/room.js';
+import {
+  headingTo, isInReach, isInView, isOutOfSight, isLookingAtSwitch, liftTowards, seesEyes,
+  turnTowards,
+} from '../src/rules/sight.js';
 
 const me = { x: 6, y: 4.8, heading: 0, tilt: 0 };
 const degrees = (angle) => angle * Math.PI / 180;
@@ -79,4 +82,87 @@ test('a machine hides a floor place but not its top', () => {
 
 test('a heading to the right is positive', () => {
   assert.ok(Math.abs(headingTo(me, { x: me.x + 1, y: me.y }) - degrees(90)) < 1e-9);
+});
+
+const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} !== ${expected}`);
+
+test('turning is counted the shorter way', () => {
+  for (const spins of [0, 3]) {
+    const spun = { ...me, heading: spins * 2 * Math.PI };
+    close(turnTowards(spun, at(degrees(-100), 2)), degrees(-100));
+    close(turnTowards(spun, at(degrees(100), 2)), degrees(100));
+  }
+});
+
+test('lifting is counted from where you look', () => {
+  const spot = { ...at(0, 2), height: 3.6 };
+  close(liftTowards(me, spot), degrees(45));
+  close(liftTowards({ ...me, tilt: degrees(60) }, spot), degrees(-15));
+  close(liftTowards(me, { ...spot, height: 1.6 }), 0);
+});
+
+const { lightSwitch } = places;
+
+// Stands you this far to the left of the switch, turned and tilted straight at it
+function facingSwitch(distance, turn = 0, lift = 0) {
+  return {
+    x: lightSwitch.x - distance,
+    y: lightSwitch.y,
+    heading: degrees(90 + turn),
+    tilt: Math.atan2(lightSwitch.height - 1.6, distance) + degrees(lift),
+  };
+}
+
+test('the switch works within 2.5 metres', () => {
+  assert.equal(isLookingAtSwitch(facingSwitch(2.4), lightSwitch, []), true);
+  assert.equal(isLookingAtSwitch(facingSwitch(2.6), lightSwitch, []), false);
+});
+
+test('you must look within 10 degrees of it', () => {
+  for (const side of [-1, 1]) {
+    for (const [angle, seen] of [[9, true], [11, false]]) {
+      assert.equal(isLookingAtSwitch(facingSwitch(2, side * angle), lightSwitch, []), seen);
+      assert.equal(isLookingAtSwitch(facingSwitch(2, 0, side * angle), lightSwitch, []), seen);
+    }
+  }
+});
+
+test('the switch works only from its own end', () => {
+  const across = { x: 8, y: 5.45 };
+  const rightEnd = { x: 10.25, y: 6.3 };
+  for (const spot of [across, rightEnd]) {
+    const player = { ...spot, heading: headingTo(spot, lightSwitch), tilt: 0 };
+    assert.equal(isLookingAtSwitch(player, lightSwitch, room.machines), false);
+  }
+});
+
+test('its own surface never hides it', () => {
+  for (let spot = 0; spot < 1000; spot += 1) {
+    // The gap between the two front machines, where you can really stand
+    const stand = {
+      x: 5.25 + 1.5 * (spot % 40) / 39,
+      y: lightSwitch.y - 1.7 + 3.4 * Math.floor(spot / 40) / 24,
+    };
+    const distance = Math.hypot(lightSwitch.x - stand.x, lightSwitch.y - stand.y);
+    const player = {
+      ...stand,
+      heading: headingTo(stand, lightSwitch),
+      tilt: Math.atan2(lightSwitch.height - 1.6, distance),
+    };
+    assert.equal(
+      isLookingAtSwitch(player, lightSwitch, room.machines), true, `from ${stand.x}, ${stand.y}`,
+    );
+  }
+});
+
+test('eyes count within 30 degrees, up and down too', () => {
+  const high = { ...at(0, 2), height: 2.35 };
+  const level = { ...high, height: 1.6 };
+  const lift = Math.atan2(0.75, 2);
+  for (const side of [-1, 1]) {
+    for (const [angle, seen] of [[29, true], [31, false]]) {
+      assert.equal(seesEyes({ ...me, heading: degrees(side * angle) }, level), seen);
+      assert.equal(seesEyes({ ...me, tilt: lift + degrees(side * angle) }, high), seen);
+    }
+  }
 });
