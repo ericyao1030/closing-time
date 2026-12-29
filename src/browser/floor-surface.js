@@ -36,6 +36,7 @@ const vec3 GRIME = vec3(0.100, 0.076, 0.048);
 const vec3 MUD = vec3(0.34, 0.155, 0.06);
 const vec3 DRINK = vec3(1.25, 0.15, 0.30);
 const vec3 POPCORN = vec3(1.45, 0.98, 0.16);
+const vec3 BLUE = vec3(0.05, 0.40, 1.60); // Slush and blue prints
 const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118);
 const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068);
 const int BLUR_SAMPLES = 25;
@@ -86,24 +87,28 @@ vec2 dirtAndSlopeAt(vec2 place) {
   return vec2(dirt, slope);
 }
 
-// One square's mess as a share of each kind: print, popcorn, drink. Read singly,
-// because smoothing the numbers would turn a drink's edge into popcorn.
-vec3 messDot(ivec2 square) {
+// Adds one square's mess to a share for each kind: print, popcorn and drink in
+// dull, Slush and blue print in blue. Squares are read singly, so that two kinds
+// side by side never blend into a third.
+void addMessDot(ivec2 square, float weight, inout vec3 dull, inout vec2 blue) {
   ivec2 last = textureSize(messDots, 0) - 1;
   // One step for each kind, as mess-picture.js stores it.
-  int kind = int(texelFetch(messDots, clamp(square, ivec2(0), last), 0).r * 3.0 + 0.5);
-  return vec3(kind == 1, kind == 2, kind == 3);
+  int kind = int(texelFetch(messDots, clamp(square, ivec2(0), last), 0).r * 5.0 + 0.5);
+  dull += weight * vec3(kind == 1, kind == 2, kind == 3);
+  blue += weight * vec2(kind == 4, kind == 5);
 }
 
 // Smoothing the shares rounds the corners but keeps the edges on the squares.
-vec3 messAt(vec2 place) {
+void messAt(vec2 place, out vec3 dull, out vec2 blue) {
   vec2 spot = place * vec2(textureSize(messDots, 0)) - 0.5;
   ivec2 square = ivec2(floor(spot));
   vec2 part = fract(spot);
-  return mix(
-    mix(messDot(square), messDot(square + ivec2(1, 0)), part.x),
-    mix(messDot(square + ivec2(0, 1)), messDot(square + ivec2(1, 1)), part.x),
-    part.y);
+  dull = vec3(0.0);
+  blue = vec2(0.0);
+  addMessDot(square, (1.0 - part.x) * (1.0 - part.y), dull, blue);
+  addMessDot(square + ivec2(1, 0), part.x * (1.0 - part.y), dull, blue);
+  addMessDot(square + ivec2(0, 1), (1.0 - part.x) * part.y, dull, blue);
+  addMessDot(square + ivec2(1, 1), part.x * part.y, dull, blue);
 }
 
 vec3 tileAt(vec2 spot) {
@@ -188,13 +193,18 @@ void main() {
   grime *= 1.0 - 0.6 * darkLine;
   vec3 ground = mix(tile, grime, dirty);
 
-  vec3 mess = messAt(place);
+  vec3 mess;
+  vec2 blue;
+  messAt(place, mess, blue);
+  float blueness = blue.x + blue.y;
+  float anyMess = mess.x + mess.y + mess.z + blueness;
   // The edge fades over 3 cm, or over a pixel when far away.
-  float messSoftness = max(0.15, 0.5 * fwidth(mess.x + mess.y + mess.z));
-  float messy = smoothstep(0.5 - messSoftness, 0.5 + messSoftness, mess.x + mess.y + mess.z);
+  float messSoftness = max(0.15, 0.5 * fwidth(anyMess));
+  float messy = smoothstep(0.5 - messSoftness, 0.5 + messSoftness, anyMess);
   vec3 messColour = mess.x > max(mess.y, mess.z)
     ? MUD * (0.75 + 0.5 * blotches(spot * 23.0))
     : (mess.y > mess.z ? POPCORN : DRINK);
+  if (blueness > max(mess.x, max(mess.y, mess.z))) messColour = BLUE;
   vec3 colour = lightAt(spot) * mix(ground, messColour, messy);
 
   // Grime and Raccoon Mess have no shine, so skip the blur's cost there.

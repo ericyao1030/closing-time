@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMessPicture, updateMessPicture } from '../src/game/mess-picture.js';
-import { addMess, createFloor, mopFloor } from '../src/rules/floor.js';
-import { room } from '../src/content/room.js';
+import {
+  addMess, createFloor, mopFloor, planSlush, spreadSlush, startSlush,
+} from '../src/rules/floor.js';
+import { places, room } from '../src/content/room.js';
 import { cleanAll } from './raccoon-help.js';
 
 test('a new floor has no mess dots', () => {
@@ -29,10 +31,22 @@ test('each kind has its own value', () => {
   addMess(floor, { id: 3, kind: 'drink', x: 9, y: 7 });
   const picture = createMessPicture(floor);
   updateMessPicture(picture, floor);
-  assert.equal(dotAt(picture, 60, 70), 85);
-  assert.equal(dotAt(picture, 30, 70), 170);
-  assert.equal(dotAt(picture, 90, 70), 255);
+  assert.equal(dotAt(picture, 60, 70), 51);
+  assert.equal(dotAt(picture, 30, 70), 102);
+  assert.equal(dotAt(picture, 90, 70), 153);
   assert.equal(dotAt(picture, 60, 48), 0);
+});
+
+test('Slush and blue prints have their own values', () => {
+  const floor = cleanFloor();
+  planSlush(floor, places.slushFoot);
+  startSlush(floor);
+  spreadSlush(floor, 6);
+  addMess(floor, { id: null, kind: 'blue print', x: 6, y: 7 });
+  const picture = createMessPicture(floor);
+  updateMessPicture(picture, floor);
+  assert.equal(dotAt(picture, 102, 8), 204);
+  assert.equal(dotAt(picture, 60, 70), 255);
 });
 
 test('it says whether anything changed', () => {

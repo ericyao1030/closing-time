@@ -1,7 +1,7 @@
 import { messKind } from '../rules/floor.js';
 
 // Far enough apart for the drawing to tell the kinds apart; 0 is no mess.
-const dotFor = { print: 85, popcorn: 170, drink: 255 };
+const dotFor = { print: 51, popcorn: 102, drink: 153, slush: 204, 'blue print': 255 };
 
 export function createMessPicture({ columns, rows }) {
   return { columns, rows, dots: new Uint8Array(columns * rows) };
