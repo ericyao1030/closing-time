@@ -491,7 +491,23 @@ The phase is finished when he is a proven nuisance: the tests hold him to his ru
 old, which waits for phase 6.
 
 **What the owner reported:** they "more or less tested everything". He is fun, and he works in Safari. They gave no
-numbers for the full-screen speed check. The builder's trial met the limits in a smaller window.
+numbers for the full-screen speed check, so it has no recorded result.
+
+**The builder's trial**, on an Apple M2 Pro in a window that was not full height:
+
+| Run | On time | Hitches | Longest rules | Picture |
+|---|---|---|---|---|
+| Normal | 100% | 0% | 1.2 ms | 2268 x 771 |
+| Tougher, with the processor slowed 4 times | 100% | 0% | 5.0 ms | 4536 x 1542 |
+
+The limits apply to the normal run only.
+
+**Small things the final review found, and we left:**
+
+- Two clicks within one frame cancel out, so they don't shoo him. It takes a very fast double click or a stutter.
+  Clicking again works. The cause is in `src/game/wishes.js`.
+- He can run into you while following the mop. That counts as a shoo, although you stood still. It happened about
+  twice in ten minutes when a pretend player never moved. If he seems to leave for no reason, start here.
 
 **Not finished yet:** the raccoon search. `docs/raccoon-model.md` did not exist when this was written. Nothing here
 depends on its result, but the roadmap wants it done before this phase is built, so that a bad result is known early.
