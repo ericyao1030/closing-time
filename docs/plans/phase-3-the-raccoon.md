@@ -73,7 +73,7 @@ where to resume.**
 - [x] Wave 6: shooing
 - [x] Wave 7: one frame, what to draw, the made-up fourth trick
 - [x] Wave 8: game loop, many nights, docs
-- [ ] Wave 9: first fixes from the trial run
+- [x] Wave 9: first fixes from the trial run
 - [ ] Owner's checks passed
 - [ ] Milestone gate
 

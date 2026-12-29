@@ -89,7 +89,8 @@ function placeBlock(mesh, { size, up, forward }) {
 }
 
 function createItem() {
-  const drink = createCup({ rim: 0.05, base: 0.036, height: 0.17, side: '#6fd0f2', inside: '#10242e' });
+  // Pink like its spill, but far paler, so that it shows up lying in it.
+  const drink = createCup({ rim: 0.05, base: 0.036, height: 0.17, side: '#ffc4d4', inside: '#a01c38' });
   const popcorn = createCup({ rim: 0.11, base: 0.08, height: 0.14, side: '#d0402f', inside: '#3a1510' });
   const heap = new Mesh(
     new SphereGeometry(0.1, 10, 6).scale(1, 0.5, 1).translate(0, 0.14, 0.08),
@@ -103,7 +104,7 @@ function createItem() {
 function createCup({ rim, base, height, side, inside }) {
   const cup = new Mesh(new CylinderGeometry(rim, base, height, 16).translate(0, height / 2, base), [
     new MeshLambertMaterial({ color: side }),
-    new MeshLambertMaterial({ color: inside }), // a dark top looks like an opening
+    new MeshLambertMaterial({ color: inside }), // a darker top looks like an opening
     new MeshLambertMaterial({ color: side }),
   ]);
   const group = new Group().add(cup);
