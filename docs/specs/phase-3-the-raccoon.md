@@ -490,10 +490,8 @@ The phase is finished when he is a proven nuisance: the tests hold him to his ru
 **Not checked in this phase:** Edge and Firefox, which wait for phase 7, and a laptop about five years
 old, which waits for phase 6.
 
-**Skipped by the owner:** the owner looked at the game, said "looks good" and accepted the phase without
-reporting the checks above one by one. So we don't know the six "Is he funny?" answers, the full-screen speed
-numbers or whether he works in Safari. Tests cover the 30 seconds and the limit of five. The builder's trial met
-the speed limits in a smaller window. A problem in Safari could go unnoticed until phase 7.
+**What the owner reported:** they "more or less tested everything". He is fun, and he works in Safari. They gave no
+numbers for the full-screen speed check. The builder's trial met the limits in a smaller window.
 
 **Not finished yet:** the raccoon search. `docs/raccoon-model.md` did not exist when this was written. Nothing here
 depends on its result, but the roadmap wants it done before this phase is built, so that a bad result is known early.
