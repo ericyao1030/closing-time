@@ -13,7 +13,8 @@ _Avoid_: dirt, mess
 
 **Raccoon Mess**:
 Paw prints or a spill left by one of the raccoon's pranks. Cleaning it is
-optional.
+optional. One trail or one spill counts as one Raccoon Mess, however many
+squares it covers.
 _Avoid_: new mess, grime
 
 **Slush**:

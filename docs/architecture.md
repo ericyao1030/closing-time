@@ -225,4 +225,3 @@ We compared three ways to build the game, and the owner chose the first.
 - The odd little detail.
 - Tuning numbers. `docs/specs/phase-1-setup-and-mopping.md` sets the size of the
   floor squares and the first mopping numbers.
-- Exactly how the raccoon chooses his next prank.
