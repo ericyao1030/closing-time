@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { places, room as realRoom } from '../src/content/room.js';
 import { createPlayer, stepPlayer } from '../src/rules/player.js';
 
 const testRoom = {
@@ -208,4 +209,62 @@ test('looking up or down never moves the mop', () => {
   const down = walk(level, 0.5, { ...wishes, tilt: -1 });
   assert.deepEqual(down.path, ahead.path);
   for (const key of ['x', 'y', 'heading']) assert.equal(down.player[key], ahead.player[key]);
+});
+
+// Where he sits, in the middle of the open room.
+const sitting = { x: 3, y: 3 };
+
+// As walk, with him in the room as well.
+function walkByHim(solid, room, seconds, wishes, player = createPlayer(room)) {
+  const path = stepPlayer(player, room, seconds, { ...still, ...wishes }, solid);
+  return { player, path };
+}
+
+test('he stops you like a machine', () => {
+  const back = walkByHim(sitting, startingAt(3, 5, open), 10, { forward: 1 }).player;
+  isAt(back, 3, 3.45);
+  const front = walkByHim(sitting, startingAt(3, 1, open), 10, { forward: -1 }).player;
+  isAt(front, 3, 2.55);
+  const left = walkByHim(sitting, startingAt(1, 3, open), 10, { sideways: 1 }).player;
+  isAt(left, 2.55, 3);
+  const right = walkByHim(sitting, startingAt(5, 3, open), 10, { sideways: -1 }).player;
+  isAt(right, 3.45, 3);
+});
+
+test('you slide along him', () => {
+  const { player } = walkByHim(sitting, startingAt(3, 3.45, open), 0.2, { forward: 1, sideways: 1 });
+  isAt(player, 3 + 0.4 / Math.SQRT2, 3.45);
+});
+
+test('he does not stop the mop', () => {
+  const { path } = walkByHim(sitting, startingAt(3, 3.6, open), 0, {});
+  isAt(path.at(-1), 3, 2.2);
+});
+
+test('standing where he sits never traps you', () => {
+  const seat = places.slushSeat;
+  // He stops your middle half his width and half yours from his own middle.
+  const overlaps = (spot) => Math.abs(spot.x - seat.x) < 0.45 - 1e-9 && Math.abs(spot.y - seat.y) < 0.45 - 1e-9;
+  const ways = [];
+  for (const forward of [-1, 0, 1]) {
+    for (const sideways of [-1, 0, 1]) if (forward || sideways) ways.push({ forward, sideways });
+  }
+  // 20 by 10 spots spread over all the ground that overlaps him.
+  for (let column = 0; column < 20; column += 1) {
+    for (let row = 0; row < 10; row += 1) {
+      const x = seat.x - 0.44 + column * 0.88 / 19;
+      const y = seat.y - 0.44 + row * 0.88 / 9;
+      for (const way of ways) {
+        const from = `${x}, ${y} going ${way.forward}, ${way.sideways}`;
+        // A short step first: you go the way you walk, and are never jumped to an edge.
+        const { player } = walkByHim(seat, startingAt(x, y, realRoom), 0.01, way);
+        const stride = 0.02 / Math.hypot(way.forward, way.sideways);
+        isAt(player, x + way.sideways * stride, y - way.forward * stride);
+        walkByHim(seat, realRoom, 1, way, player);
+        assert.ok(!overlaps(player), `trapped from ${from}`);
+        walkByHim(seat, realRoom, 1, { forward: -way.forward, sideways: -way.sideways }, player);
+        assert.ok(!overlaps(player), `back in from ${from}`);
+      }
+    }
+  }
 });
