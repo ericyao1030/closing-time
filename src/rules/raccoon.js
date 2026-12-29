@@ -1,10 +1,10 @@
 // Acts out his night, step by step: he hides, chooses, comes out for a prank or
 // turns up in a silly place, and goes away again.
 import { tuning } from '../content/tuning.js';
-import { chooseVisit, createMemory } from './choosing.js';
+import { chooseVisit, createMemory, holdGrudge } from './choosing.js';
 import { anythingCleaned } from './floor.js';
 import { nearestStanding, routesTo } from './routes.js';
-import { headingTo, isInView } from './sight.js';
+import { headingTo, isInReach, isInView } from './sight.js';
 import { wayIn, wayOut } from './ways.js';
 
 // What he can do. `start` runs once. `go` uses up time and gives back what it
@@ -19,7 +19,7 @@ const acts = {
   cross: { doing: 'crossing', start: lineUp, go: cross },
   'follow mop': { doing: 'following', start: startFollowing, go: follow },
   sit: { doing: 'sitting', go: wait },
-  leave: { doing: 'leaving', start: headOut, go: trot },
+  leave: { doing: 'leaving', start: headOut, go: goHome },
   'look back': { doing: 'looking back', go: wait },
   'squeeze in': { doing: 'squeezing in', start: faceGap, go: wait },
   'turn up': { doing: 'silly', start: turnUp, go: waitToBeSeen },
@@ -30,13 +30,18 @@ const acts = {
 };
 
 // How every visit ends, whatever he did.
-const goodbye = [
-  { do: 'leave' },
-  { do: 'look back', seconds: tuning.firstLookBack },
-  { do: 'squeeze in', seconds: tuning.squeezeTime },
-  { do: 'hide' },
-  { do: 'choose' },
-];
+function goodbye(lookBack = tuning.firstLookBack) {
+  return [
+    { do: 'leave' },
+    { do: 'look back', seconds: lookBack },
+    { do: 'squeeze in', seconds: tuning.squeezeTime },
+    { do: 'hide' },
+    { do: 'choose' },
+  ];
+}
+
+const underMachines = ['waiting', 'hidden', 'squeezing out', 'squeezing in'];
+const onHisWayHome = ['hopping down', 'leaving', 'looking back'];
 
 export function createRaccoon(routes, lists, chance) {
   // Now, or a typing mistake would break the game in the middle of a night.
@@ -47,8 +52,11 @@ export function createRaccoon(routes, lists, chance) {
     x: 0, y: 0, height: 0, heading: 0,
     doing: 'waiting', go: waitForFirstClean, timeLeft: 0,
     gap: null, place: null,
+    trick: null, // the prank he came out for, if any
     // Still to do, after the one he is on.
     steps: [{ do: 'stay hidden', seconds: tuning.firstVisitDelay }, { do: 'choose' }],
+    shoos: 0, // so far tonight
+    isRunning: false, // home, after a shoo
     points: [], // still to pass on his way
     partLeft: 0, // seconds until he looks for the mop, or at you, again
     isSeen: false, seenLeft: 0, // in a silly place: in view now, and for how much longer
@@ -73,14 +81,17 @@ export function startVisit(raccoon, visit, world) {
 
 function planVisit(raccoon, { trick, place }, { player }) {
   const { routes, chance } = raccoon;
-  Object.assign(raccoon, { place, messId: null });
+  Object.assign(raccoon, { trick, place, messId: null, isRunning: false });
   if (trick) {
     Object.assign(raccoon, wayIn(place, player, routes, chance));
-    raccoon.steps = [{ do: 'squeeze out', seconds: tuning.squeezeTime }, ...trick.steps, ...goodbye];
+    raccoon.steps = [{ do: 'squeeze out', seconds: tuning.squeezeTime }, ...trick.steps, ...goodbye()];
   } else {
-    const down = place.gap ? [{ do: 'hop down', seconds: tuning.squeezeTime }] : [];
-    raccoon.steps = [{ do: 'turn up', seconds: tuning.sillyGiveUp }, ...down, ...goodbye];
+    raccoon.steps = [{ do: 'turn up', seconds: tuning.sillyGiveUp }, ...hopFrom(place), ...goodbye()];
   }
+}
+
+function hopFrom({ height }) {
+  return height > 0 ? [{ do: 'hop down', seconds: tuning.squeezeTime }] : [];
 }
 
 // Only plans, as whoever starts this step also moves on to the next one.
@@ -101,7 +112,29 @@ export function stepRaccoon(raccoon, world, seconds) {
     left = unused;
     startNext(raccoon, world);
   }
+  if (isBumped(raccoon, world.player)) shooRaccoon(raccoon, world.player);
   return events;
+}
+
+function isBumped(raccoon, player) {
+  return ![...underMachines, ...onHisWayHome].includes(raccoon.doing) && raccoon.height === 0
+    && distance(player, raccoon) <= tuning.bumpDistance;
+}
+
+export function canShoo(raccoon, player) {
+  return !underMachines.includes(raccoon.doing) && isInReach(player, raccoon, machinesInTheWay(raccoon));
+}
+
+// Call only when canShoo is true, or when you have walked into him.
+export function shooRaccoon(raccoon, player) {
+  raccoon.isRunning = true;
+  // He is going anyway, so an excited click may hurry him but is not held against you.
+  if (onHisWayHome.includes(raccoon.doing)) return;
+  const lookBack = Math.min(tuning.firstLookBack + tuning.lookBackGrowth * raccoon.shoos, tuning.longestLookBack);
+  Object.assign(raccoon, { carrying: null, cup: null, steps: [...hopFrom(raccoon), ...goodbye(lookBack)] });
+  raccoon.shoos += 1;
+  if (raccoon.trick) holdGrudge(raccoon.memory, raccoon.trick);
+  startNext(raccoon, { player });
 }
 
 export function sittingOn({ doing, x, y }) {
@@ -168,8 +201,9 @@ function waitToBeSeen(raccoon, { player }, seconds) {
 }
 
 // The machine he sits on is under him, so it cannot hide him.
-function machinesInTheWay({ routes, place }) {
-  return routes.room.machines.filter((machine) => machine !== place.gap?.machine);
+function machinesInTheWay({ routes, height, gap }) {
+  // The one he is on does not hide him. Once he is down, it does.
+  return routes.room.machines.filter((machine) => !(height > 0 && machine === gap.machine));
 }
 
 function hopDown(raccoon, world, seconds) {
@@ -191,6 +225,10 @@ function faceGap(raccoon) {
 
 function trot(raccoon, world, seconds) {
   return walk(raccoon, seconds, tuning.trotSpeed);
+}
+
+function goHome(raccoon, world, seconds) {
+  return walk(raccoon, seconds, raccoon.isRunning ? tuning.runSpeed : tuning.trotSpeed);
 }
 
 function startFollowing(raccoon) {
