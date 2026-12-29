@@ -113,8 +113,9 @@ one, so he sits four times out of five.
 - The grudge never fades during a night, and a new night starts without one.
 - Shooing him out of a silly place does not count.
 
-If no prank fits, he tries a silly place. If that does not fit either, he waits a second
-and chooses again. On his first visit he skips the silly places, and keeps trying each second until a
+If no prank fits, he tries a silly place, even if his last visit was one too. **(owner)** It is still
+never the same place twice running. Without this backup, a trial found that he could vanish for 55 seconds
+after being shooed. If that does not fit either, he waits a second and chooses again. On his first visit he skips the silly places, and keeps trying each second until a
 prank fits.
 
 ### Where
