@@ -74,7 +74,8 @@ where to resume.**
 - [x] Wave 7: one frame, what to draw, the made-up fourth trick
 - [x] Wave 8: game loop, many nights, docs
 - [x] Wave 9: first fixes from the trial run
-- [ ] Owner's checks passed
+- [x] Owner's checks: the owner looked at the game, said "looks good" and accepted the phase. To move
+  faster, they skipped reporting checks 1 to 5 one by one, so those results are **not known**
 - [ ] Milestone gate
 
 ## Tasks and waves
