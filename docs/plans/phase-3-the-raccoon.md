@@ -65,7 +65,7 @@ them out. Each has a test in the task named.
 The main session ticks a wave here, in that wave's last commit. **The first unticked line is
 where to resume.**
 
-- [ ] Wave 1: new numbers, box sums
+- [x] Wave 1: new numbers, box sums
 - [ ] Wave 2: list of tricks, routes, sight, floor
 - [ ] Wave 3: finding places, ways in and out, mess dots, his shape, dark strips
 - [ ] Wave 4: choosing, doing a prank, drawing mess

@@ -1,4 +1,5 @@
 import { tuning } from '../content/tuning.js';
+import { crossing, grown, isInside } from './boxes.js';
 
 export function createPlayer(room) {
   return { ...room.start, clickedOn: false };
@@ -30,8 +31,7 @@ function move(player, room, axis, amount) {
   player[axis] = Math.min(Math.max(player[axis] + amount, half), size - half);
   for (const machine of room.machines) {
     const box = grown(machine, half);
-    // Strictly inside: being on the edge counts as outside, or you would stick.
-    if (player.x > box.x[0] && player.x < box.x[1] && player.y > box.y[0] && player.y < box.y[1]) {
+    if (isInside(player, box)) {
       player[axis] = amount > 0 ? box[axis][0] : box[axis][1];
     }
   }
@@ -49,30 +49,4 @@ function mopSpot({ x, y, heading }, room) {
     if (enter >= 0 && enter <= leave) reach = Math.min(reach, enter);
   }
   return { x: x + stepX * reach, y: y + stepY * reach };
-}
-
-// How far along a line you go into a box, and how far until you are out again.
-function crossing(x, y, stepX, stepY, box) {
-  const across = span(x, stepX, box.x);
-  const down = span(y, stepY, box.y);
-  return { enter: Math.max(across[0], down[0]), leave: Math.min(across[1], down[1]) };
-}
-
-// The same for one direction only.
-function span(from, step, [low, high]) {
-  // A line that never moves this way is between the two ends always or never.
-  // Dividing by zero would not say which when it starts exactly on one.
-  if (step === 0) {
-    return from >= low && from <= high ? [-Infinity, Infinity] : [Infinity, -Infinity];
-  }
-  const ends = [(low - from) / step, (high - from) / step];
-  return step > 0 ? ends : ends.reverse();
-}
-
-// The space a box covers along x and along y, widened by margin on every side.
-function grown({ left, top, width, depth }, margin) {
-  return {
-    x: [left - margin, left + width + margin],
-    y: [top - margin, top + depth + margin],
-  };
 }
