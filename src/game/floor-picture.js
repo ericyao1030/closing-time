@@ -38,14 +38,16 @@ function dotFor(floor, square) {
 
 export function createFloorPicture(floor) {
   const { columns, rows } = floor;
-  const source = copiedSquares(floor);
-  const dots = new Uint8Array(columns * rows);
-  for (let square = 0; square < dots.length; square += 1) {
-    dots[square] = dotFor(floor, source[square]);
-  }
-  // The exact fading values: rounded dots alone would lose tiny steps.
-  const levels = Float64Array.from(dots);
-  return { columns, rows, dots, source, levels };
+  const picture = {
+    columns,
+    rows,
+    dots: new Uint8Array(columns * rows),
+    source: copiedSquares(floor),
+    // The exact fading values: rounded dots alone would lose tiny steps.
+    levels: new Float64Array(columns * rows),
+  };
+  refillFloorPicture(picture, floor);
+  return picture;
 }
 
 export function fadeFloorPicture(picture, floor, seconds) {
@@ -62,4 +64,14 @@ export function fadeFloorPicture(picture, floor, seconds) {
     }
   }
   return changed;
+}
+
+// For a new night: the drawing holds on to these lists, so they are filled, not
+// replaced. The room is the same, so each square still copies the same one.
+export function refillFloorPicture(picture, floor) {
+  const { dots, source, levels } = picture;
+  for (let square = 0; square < dots.length; square += 1) {
+    dots[square] = dotFor(floor, source[square]);
+    levels[square] = dots[square];
+  }
 }

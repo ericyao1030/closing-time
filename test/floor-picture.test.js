@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFloorPicture, fadeFloorPicture } from '../src/game/floor-picture.js';
+import { createFloorPicture, fadeFloorPicture, refillFloorPicture } from '../src/game/floor-picture.js';
 import { createFloor, mopFloor } from '../src/rules/floor.js';
 import { room } from '../src/content/room.js';
 
@@ -74,4 +74,21 @@ test('it says whether anything changed', () => {
   mopFloor(floor, { x: 6, y: 7, on: true });
   assert.equal(fadeFloorPicture(picture, floor, 1), true);
   assert.equal(fadeFloorPicture(picture, floor, 0.1), false);
+});
+
+test('a refilled picture looks new', () => {
+  const { floor, picture } = mopped(6, 7);
+  fadeFloorPicture(picture, floor, 0.1);
+  const next = createFloor(room);
+  refillFloorPicture(picture, next);
+  const fresh = createFloorPicture(next);
+  assert.deepEqual(picture.dots, fresh.dots);
+  assert.deepEqual(picture.levels, fresh.levels);
+});
+
+test('refilling keeps the same list of dots', () => {
+  const { picture } = mopped(6, 7);
+  const { dots } = picture;
+  refillFloorPicture(picture, createFloor(room));
+  assert.equal(picture.dots, dots);
 });
