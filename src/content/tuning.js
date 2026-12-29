@@ -25,4 +25,55 @@ export const tuning = Object.freeze({
   machineHeight: 1.9, // metres
   lampHeight: 3.1, // metres; the lamp is over the room's middle
   mopLift: 0.1, // metres, when the mop is off
+  mostMesses: 5, // messes
+  shooDistance: 2.5, // metres
+  shooAngle: 25 * Math.PI / 180, // radians, each side
+  bumpDistance: 0.5, // metres; walking this close shoos him
+  shortestHide: 8, // seconds
+  longestHide: 15, // seconds
+  firstVisitDelay: 20, // seconds after the first clean
+  retryTime: 1, // seconds, when nothing fits
+  stareTime: 2, // seconds
+  pushTime: 0.5, // seconds
+  longestSit: 10, // seconds
+  longestFollow: 8, // seconds
+  followUntil: 1.5, // metres from the mop
+  followPart: 0.02, // seconds; small, so slow frames change nothing
+  firstLookBack: 1, // seconds
+  lookBackGrowth: 0.5, // seconds
+  longestLookBack: 3, // seconds
+  squeezeTime: 0.5, // seconds; hopping down takes the same
+  squeezeDepth: 0.5, // metres he slides under, so none of him shows
+  trotSpeed: 2.5, // metres a second
+  crossSpeed: 1.5, // metres a second
+  runSpeed: 3.5, // metres a second
+  sillyChance: 0.25, // chance, after a prank
+  sillySeenTime: 3, // seconds
+  sillyGiveUp: 15, // seconds
+  mostShares: 4, // shares
+  spotsTried: 40, // spots
+  viewAngle: 35 * Math.PI / 180, // radians, each side
+  nearestPrank: 2, // metres
+  furthestPrank: 6, // metres
+  outOfSightAngle: 75 * Math.PI / 180, // radians, from the middle of the view
+  shortestTrail: 2, // metres
+  longestTrail: 4, // metres
+  cleanShare: 0.75, // share of a trail
+  raccoonWidth: 0.4, // metres
+  sitWidth: 0.6, // metres across
+  spillWidth: 0.6, // metres across
+  printGap: 0.3, // metres
+  printOffset: 0.1, // metres
+  leftoverSquares: 12, // squares
+  standBehind: 0.4, // metres behind the cup
+  mopFromPlayer: 0.8, // metres, for sitting to fit
+  gapFromPlayer: 1.5, // metres
+  clearOfPlayer: 1, // metres
+  longestWayIn: 6, // metres
+  towardsPlayerAngle: 60 * Math.PI / 180, // radians
+  longestWayOut: 4, // metres
+  perchInset: 0.2, // metres
+  cornerInset: 0.5, // metres
+  doorInset: 0.4, // metres
+  behindDistance: 1.2, // metres
 });
