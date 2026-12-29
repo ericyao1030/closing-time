@@ -5,6 +5,7 @@ import { lookSlider, showBroken, showSessionText, showSpeed } from './browser/sc
 import { room } from './content/room.js';
 import { createFloorPicture, fadeFloorPicture } from './game/floor-picture.js';
 import { frameSeconds, playFrame } from './game/frame.js';
+import { createMessPicture, updateMessPicture } from './game/mess-picture.js';
 import {
   broke, clicked, createSession, lookedAway, pointerGained, pointerLost, pointerRefused, sessionText,
 } from './game/session.js';
@@ -73,11 +74,12 @@ function startGame() {
   const player = createPlayer(room);
   const floor = createFloor(room);
   const floorPicture = createFloorPicture(floor);
+  const messPicture = createMessPicture(floor);
   const picture = createPicture(holder, room, () => {
     stop();
     showBroken('Something broke. Reload the page to try again.', 'The browser lost the 3D drawing.');
   });
-  const surface = createFloorSurface(room, floorPicture, picture.camera);
+  const surface = createFloorSurface(room, floorPicture, messPicture, picture.camera);
   picture.scene.add(surface.mesh);
 
   // A step that takes no time and wishes for nothing says where the mop starts.
@@ -128,7 +130,10 @@ function startGame() {
     mop = playFrame({ player, floor, room }, seconds, wishes);
     const rulesTime = performance.now() - rulesStart;
 
-    if (fadeFloorPicture(floorPicture, floor, seconds)) updateFloorSurface(surface);
+    // Ask both every time, or a fading floor would hold up the mess.
+    const floorChanged = fadeFloorPicture(floorPicture, floor, seconds);
+    const messChanged = updateMessPicture(messPicture, floor);
+    if (floorChanged || messChanged) updateFloorSurface(surface);
     drawPicture(picture, player, mop);
 
     if (mode !== 'off') {

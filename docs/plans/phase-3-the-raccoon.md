@@ -68,7 +68,7 @@ where to resume.**
 - [x] Wave 1: new numbers, box sums
 - [x] Wave 2: list of tricks, routes, sight, floor
 - [x] Wave 3: finding places, ways in and out, mess dots, his shape, dark strips
-- [ ] Wave 4: choosing, doing a prank, drawing mess
+- [x] Wave 4: choosing, doing a prank, drawing mess
 - [ ] Wave 5: a whole night of visits
 - [ ] Wave 6: shooing
 - [ ] Wave 7: one frame, what to draw, the made-up fourth trick

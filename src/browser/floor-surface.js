@@ -20,6 +20,7 @@ void main() {
 const fragmentShader = (machineCount) => /* glsl */`
 uniform sampler2D tDiffuse; // the room as the mirror sees it
 uniform sampler2D dots;
+uniform sampler2D messDots;
 uniform vec2 roomSize;
 uniform vec3 lamp;
 uniform vec4 machines[${machineCount}]; // left, back, right, front
@@ -32,6 +33,9 @@ const float TILES_PER_METRE = 2.0;
 const vec3 PALE_TILE = vec3(0.38, 0.35, 0.31);
 const vec3 DARK_TILE = vec3(0.205, 0.195, 0.19);
 const vec3 GRIME = vec3(0.100, 0.076, 0.048);
+const vec3 MUD = vec3(0.34, 0.155, 0.06);
+const vec3 DRINK = vec3(1.25, 0.15, 0.30);
+const vec3 POPCORN = vec3(1.45, 0.98, 0.16);
 const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118);
 const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068);
 const int BLUR_SAMPLES = 25;
@@ -80,6 +84,26 @@ vec2 dirtAndSlopeAt(vec2 place) {
   float dirt = mix(mix(a, b, part.x), mix(c, d, part.x), part.y);
   float slope = length(vec2(mix(b - a, d - c, part.y), mix(c - a, d - b, part.x)));
   return vec2(dirt, slope);
+}
+
+// One square's mess as a share of each kind: print, popcorn, drink. Read singly,
+// because smoothing the numbers would turn a drink's edge into popcorn.
+vec3 messDot(ivec2 square) {
+  ivec2 last = textureSize(messDots, 0) - 1;
+  // One step for each kind, as mess-picture.js stores it.
+  int kind = int(texelFetch(messDots, clamp(square, ivec2(0), last), 0).r * 3.0 + 0.5);
+  return vec3(kind == 1, kind == 2, kind == 3);
+}
+
+// Smoothing the shares rounds the corners but keeps the edges on the squares.
+vec3 messAt(vec2 place) {
+  vec2 spot = place * vec2(textureSize(messDots, 0)) - 0.5;
+  ivec2 square = ivec2(floor(spot));
+  vec2 part = fract(spot);
+  return mix(
+    mix(messDot(square), messDot(square + ivec2(1, 0)), part.x),
+    mix(messDot(square + ivec2(0, 1)), messDot(square + ivec2(1, 1)), part.x),
+    part.y);
 }
 
 vec3 tileAt(vec2 spot) {
@@ -162,13 +186,23 @@ void main() {
   vec3 grime = mix(tile, GRIME, 0.82) * (0.8 + 0.4 * blotches(spot * 1.7));
   grime *= mix(1.0, 0.35, clamp((passes - 1.0) / 2.0, 0.0, 1.0));
   grime *= 1.0 - 0.6 * darkLine;
-  vec3 colour = lightAt(spot) * mix(tile, grime, dirty);
+  vec3 ground = mix(tile, grime, dirty);
 
-  // Grime has no shine, so skip the blur's cost there.
-  if (dirty < 1.0) {
+  vec3 mess = messAt(place);
+  // The edge fades over 3 cm, or over a pixel when far away.
+  float messSoftness = max(0.15, 0.5 * fwidth(mess.x + mess.y + mess.z));
+  float messy = smoothstep(0.5 - messSoftness, 0.5 + messSoftness, mess.x + mess.y + mess.z);
+  vec3 messColour = mess.x > max(mess.y, mess.z)
+    ? MUD * (0.75 + 0.5 * blotches(spot * 23.0))
+    : (mess.y > mess.z ? POPCORN : DRINK);
+  vec3 colour = lightAt(spot) * mix(ground, messColour, messy);
+
+  // Grime and Raccoon Mess have no shine, so skip the blur's cost there.
+  float covered = max(dirty, messy);
+  if (covered < 1.0) {
     vec3 toEye = normalize(cameraPosition - worldSpot);
     // Like real water, it mirrors more when seen from a low angle.
-    float shine = (0.08 + 0.6 * pow(1.0 - clamp(toEye.y, 0.0, 1.0), 4.0)) * (1.0 - dirty);
+    float shine = (0.08 + 0.6 * pow(1.0 - clamp(toEye.y, 0.0, 1.0), 4.0)) * (1.0 - covered);
     colour = mix(colour, blurredMirror(spot), shine);
   }
 
@@ -186,7 +220,7 @@ function createDotsTexture({ columns, rows, dots }) {
   return texture;
 }
 
-export function createFloorSurface(room, picture, camera) {
+export function createFloorSurface(room, picture, messPicture, camera) {
   const { width, depth, machines } = room;
   const mesh = new Reflector(new PlaneGeometry(width, depth), {
     multisample: 0, // the blur hides rough edges anyway
@@ -197,6 +231,7 @@ export function createFloorSurface(room, picture, camera) {
         tDiffuse: { value: null },
         textureMatrix: { value: null },
         dots: { value: null },
+        messDots: { value: null },
         roomSize: { value: [width, depth] },
         lamp: { value: new Vector3(width / 2, tuning.lampHeight, depth / 2) },
         machines: {
@@ -213,6 +248,8 @@ export function createFloorSurface(room, picture, camera) {
   // Reflector copies the textures it is given, and a copy would never change.
   const dots = createDotsTexture(picture);
   mesh.material.uniforms.dots.value = dots;
+  const messDots = createDotsTexture(messPicture);
+  mesh.material.uniforms.messDots.value = messDots;
   // Makes the shrunken copies that the blur reads.
   const mirror = mesh.getRenderTarget().texture;
   mirror.generateMipmaps = true;
@@ -221,11 +258,12 @@ export function createFloorSurface(room, picture, camera) {
   mesh.position.set(width / 2, 0, depth / 2);
   // The mop is on layer 1, so this keeps it out of the mirror.
   mesh.getReflectionCamera(camera).layers.set(0);
-  return { mesh, dots };
+  return { mesh, dots, messDots };
 }
 
 export function updateFloorSurface(surface) {
   surface.dots.needsUpdate = true;
+  surface.messDots.needsUpdate = true;
 }
 
 // Half the screen picture each way is enough for a blurred reflection.
