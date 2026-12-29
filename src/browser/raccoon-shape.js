@@ -48,6 +48,10 @@ function createRaccoon() {
   // Always fully bright, so his stare shows in dark corners.
   const eyeMaterial = new MeshBasicMaterial({ color: '#fff6d0' });
   const eyeShape = new BoxGeometry(0.2, 0.26, 0.04); // shares of the head
+  // Close to the lamp the lighter fur is as bright as his eyes, so they need dark behind them.
+  const mask = new Mesh(new BoxGeometry(0.88, 0.42, 0.02), new MeshBasicMaterial({ color: '#241d18' }));
+  mask.position.set(0, 0.1, -0.5);
+  head.add(mask);
   for (const side of [-1, 1]) {
     const eye = new Mesh(eyeShape, eyeMaterial);
     eye.position.set(side * 0.24, 0.1, -0.5);
