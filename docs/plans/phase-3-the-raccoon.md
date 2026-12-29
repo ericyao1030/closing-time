@@ -75,7 +75,7 @@ where to resume.**
 - [x] Wave 8: game loop, many nights, docs
 - [x] Wave 9: first fixes from the trial run
 - [x] Owner's checks passed. The owner "more or less tested everything": he is fun, and he works in Safari.
-  They gave no numbers for the full-screen speed check, so that one has **no recorded result**
+  Their speed numbers pass, in a window that was not full screen. The spec has them
 - [x] Milestone gate
 
 ## Tasks and waves

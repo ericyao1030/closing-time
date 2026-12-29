@@ -490,8 +490,9 @@ The phase is finished when he is a proven nuisance: the tests hold him to his ru
 **Not checked in this phase:** Edge and Firefox, which wait for phase 7, and a laptop about five years
 old, which waits for phase 6.
 
-**What the owner reported:** they "more or less tested everything". He is fun, and he works in Safari. They gave no
-numbers for the full-screen speed check, so it has no recorded result.
+**What the owner reported:** they "more or less tested everything". He is fun, and he works in Safari. Their
+normal speed check passes: 189 seconds, 100% on time, 0% hitches and longest rules 2.9 ms, with a picture of
+1720 x 946 on an Apple M2 Pro. The window was not full screen, and they did not say whether they saw any stutter.
 
 **The builder's trial**, on an Apple M2 Pro in a window that was not full height:
 
