@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { room } from '../src/content/room.js';
+import { places, room } from '../src/content/room.js';
 import { sillyPlaces, tricks } from '../src/content/tricks.js';
 import { raccoonLook } from '../src/game/raccoon-look.js';
 import { addMess, createFloor, messLeft } from '../src/rules/floor.js';
-import { createRaccoon, startVisit, stepRaccoon } from '../src/rules/raccoon.js';
+import { comeOutBlue, createRaccoon, sendHome, startVisit, stepRaccoon, strollToPerch } from '../src/rules/raccoon.js';
 import { sillySpots } from '../src/rules/places.js';
 import { createRoutes } from '../src/rules/routes.js';
 import { headingTo } from '../src/rules/sight.js';
@@ -160,15 +160,6 @@ test('he hops down smoothly', () => {
   assert.deepEqual([look.pose, look.heading], ['going', heading]);
 });
 
-test('he is lighter when a click would shoo him', () => {
-  const night = begin(pranks.sit);
-  runUntil(night, 'sitting');
-  night.world.player = { x: 6, y: 8.2, heading: 0, tilt: 0 };
-  assert.equal(lookAt(night).raccoon.lighter, true);
-  night.world.player = { x: 6, y: 8.2, heading: Math.PI, tilt: 0 };
-  assert.equal(lookAt(night).raccoon.lighter, false);
-});
-
 test('he carries his drink in front', () => {
   const night = begin(pranks.spill);
   runUntil(night, 'going');
@@ -209,4 +200,66 @@ test('a fallen cup lies there until its mess is gone', () => {
   cleanAll(world.floor, room);
   assert.equal(messLeft(world.floor, id), 0);
   assert.deepEqual(lookAt(night).items, []);
+});
+
+// Sent home and hidden, as he is when the Slush crashes.
+function crash() {
+  const night = newNight();
+  sendHome(night.raccoon, night.world.player);
+  comeOutBlue(night.raccoon, places.slushFoot, places.slushSeat);
+  return night;
+}
+
+test('he turns blue in the Slush', () => {
+  const before = begin(pranks.sit);
+  runUntil(before, 'sitting');
+  assert.equal(lookAt(before).raccoon.blue, false);
+  const night = crash();
+  assert.equal(lookAt(night).raccoon.blue, true);
+  runUntil(night, 'sitting');
+  assert.equal(lookAt(night).raccoon.blue, true);
+  strollToPerch(night.raccoon, places.perch);
+  assert.equal(lookAt(night).raccoon.blue, true);
+  runUntil(night, 'perched');
+  assert.equal(lookAt(night).raccoon.blue, true);
+});
+
+function strolling() {
+  const night = crash();
+  runUntil(night, 'sitting');
+  strollToPerch(night.raccoon, places.perch);
+  return night;
+}
+
+test('he strolls low, then stares from his cabinet', () => {
+  const night = strolling();
+  stepRaccoon(night.raccoon, night.world, 0.1);
+  const { x, y, heading } = night.raccoon;
+  const low = lookAt(night).raccoon;
+  assert.deepEqual([low?.pose, low?.x, low?.y, low?.height, low?.heading], ['going', x, y, 0, heading]);
+  runUntil(night, 'perched');
+  night.world.player = { x: 1, y: 8.5, heading: 0, tilt: 0 };
+  const up = lookAt(night).raccoon;
+  assert.deepEqual([up?.pose, up?.x, up?.y, up?.height], ['upright', places.perch.x, places.perch.y, 1.9]);
+  near(up.heading, headingTo(places.perch, night.world.player));
+});
+
+test('he hops up smoothly', () => {
+  const night = strolling();
+  runUntil(night, 'hopping up');
+  const { raccoon, world } = night;
+  stepRaccoon(raccoon, world, raccoon.timeLeft - 0.25);
+  const { gap, heading } = raccoon;
+  assert.ok(Math.hypot(places.perch.x - gap.x, places.perch.y - gap.y) > 0.1);
+  const look = lookAt(night).raccoon;
+  assert.deepEqual([look?.pose, look?.heading], ['going', heading]);
+  near(look.x, (gap.x + places.perch.x) / 2);
+  near(look.y, (gap.y + places.perch.y) / 2);
+  near(look.height, places.perch.height / 2);
+});
+
+test('his eyes close as he is told', () => {
+  const { raccoon, world } = strolling();
+  assert.equal(raccoonLook(raccoon, world.player, world.floor).raccoon.eyes, 1);
+  assert.equal(raccoonLook(raccoon, world.player, world.floor, 0.5).raccoon.eyes, 0.5);
 });

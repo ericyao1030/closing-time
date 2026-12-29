@@ -1,7 +1,6 @@
 // Decides how he and his cups look just now, so the drawing only has to draw.
 import { tuning } from '../content/tuning.js';
 import { messLeft } from '../rules/floor.js';
-import { canShoo } from '../rules/raccoon.js';
 import { headingTo } from '../rules/sight.js';
 
 // How he holds a cup: metres ahead of his middle, and up off the floor.
@@ -12,25 +11,26 @@ const poses = {
   going: 'going', crossing: 'going', following: 'going', leaving: 'going',
   staring: 'upright', pushing: 'upright', sitting: 'upright', 'looking back': 'upright', silly: 'upright',
   'squeezing out': 'flat', 'squeezing in': 'flat',
-  'hopping down': 'going',
+  'hopping down': 'going', strolling: 'going', 'hopping up': 'going', perched: 'upright',
 };
 
-export function raccoonLook(raccoon, player, floor) {
+export function raccoonLook(raccoon, player, floor, eyes = 1) {
   const items = [...carried(raccoon), ...standingCup(raccoon), ...fallenCups(raccoon, floor)];
-  return { raccoon: bodyLook(raccoon, player), items };
+  return { raccoon: bodyLook(raccoon, player, eyes), items };
 }
 
 // He has no pose while he is out of sight under a machine.
-function bodyLook(raccoon, player) {
+function bodyLook(raccoon, player, eyes) {
   const pose = poses[raccoon.doing];
   if (!pose) return null;
   const heading = facing(raccoon, pose, player);
-  return { ...standing(raccoon, pose), heading, pose, lighter: canShoo(raccoon, player) };
+  return { ...standing(raccoon, pose), heading, pose, blue: raccoon.isBlue, eyes };
 }
 
 function standing(raccoon, pose) {
   if (pose === 'flat') return { ...underGap(raccoon), height: 0 };
   if (raccoon.doing === 'hopping down') return onTheWayDown(raccoon);
+  if (raccoon.doing === 'hopping up') return onTheWayUp(raccoon);
   const { x, y, height } = raccoon;
   return { x, y, height };
 }
@@ -39,6 +39,12 @@ function standing(raccoon, pose) {
 function onTheWayDown({ x, y, height, gap, timeLeft }) {
   const left = timeLeft / tuning.squeezeTime;
   return { x: gap.x + (x - gap.x) * left, y: gap.y + (y - gap.y) * left, height: height * left };
+}
+
+// The rules leave him on the floor until he is up, so the jump is worked out here.
+function onTheWayUp({ place: { x, y, height }, gap, timeLeft }) {
+  const up = 1 - timeLeft / tuning.squeezeTime;
+  return { x: gap.x + (x - gap.x) * up, y: gap.y + (y - gap.y) * up, height: height * up };
 }
 
 // The rules leave him at the gap while he squeezes, so the sliding is worked out here.
