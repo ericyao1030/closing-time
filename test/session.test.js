@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { broke, clicked, createSession, lookedAway, pointerGained, pointerLost, pointerRefused, sessionText } from '../src/game/session.js';
+import { broke, clicked, createSession, ended, isRunning, lookedAway, pointerGained, pointerLost, pointerRefused, sessionText } from '../src/game/session.js';
 
 test('the night waits for a click', () => {
   assert.deepEqual(createSession(), { state: 'waiting', wantsPointer: false, refused: false });
@@ -133,8 +133,8 @@ test('broken stays broken', () => {
 
 test('each state has its text', () => {
   const cases = [
-    ['waiting', false, '', 'Click to start', false],
-    ['waiting', true, '', 'Click again to start', false],
+    ['waiting', false, 'Closing Time', 'Click to start your shift', false],
+    ['waiting', true, 'Closing Time', 'Click again to start your shift', false],
     ['playing', false, '', '', false],
     ['broken', false, '', '', false],
     ['paused', false, 'Paused', 'Click to carry on', true],
@@ -153,4 +153,56 @@ test('a second answer for the same pointer keeps it', () => {
   pointerGained(session);
   assert.equal(pointerGained(session), true);
   assert.equal(session.state, 'playing');
+});
+
+test('the ending asks you to play again', () => {
+  for (const [refused, prompt] of [[false, 'Click to work it again'], [true, 'Click again to work it again']]) {
+    const text = sessionText({ state: 'ended', wantsPointer: false, refused });
+    assert.deepEqual(text, { title: '', prompt, slider: false }, `refused: ${refused}`);
+  }
+});
+
+test('only a night being played can end', () => {
+  for (const state of ['waiting', 'playing', 'paused', 'ended', 'broken']) {
+    const session = { state, wantsPointer: true, refused: false };
+    ended(session);
+    const expected = state === 'playing'
+      ? { state: 'ended', wantsPointer: false, refused: false }
+      : { state, wantsPointer: true, refused: false };
+    assert.deepEqual(session, expected, state);
+  }
+});
+
+function atTheEnding() {
+  const session = playing();
+  ended(session);
+  return session;
+}
+
+test('nothing at the ending pauses it', () => {
+  for (const leave of [pointerLost, lookedAway]) {
+    const session = atTheEnding();
+    leave(session);
+    assert.equal(session.state, 'ended', leave.name);
+  }
+});
+
+test('a click at the ending starts a new night', () => {
+  const session = atTheEnding();
+  assert.equal(clicked(session), 'ask');
+  assert.equal(pointerGained(session), true);
+  assert.equal(session.state, 'playing');
+});
+
+test('a pointer you did not ask for does not start a new night', () => {
+  const session = atTheEnding();
+  assert.equal(pointerGained(session), false);
+  assert.equal(session.state, 'ended');
+});
+
+test('the loop runs while playing and at the ending', () => {
+  const cases = [['waiting', false], ['playing', true], ['paused', false], ['ended', true], ['broken', false]];
+  for (const [state, running] of cases) {
+    assert.equal(isRunning({ state, wantsPointer: false, refused: false }), running, state);
+  }
 });

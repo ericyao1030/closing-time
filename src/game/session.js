@@ -35,13 +35,27 @@ export function pointerRefused(session) {
   if (session.wantsPointer) session.refused = true;
 }
 
+export function ended(session) {
+  if (session.state !== 'playing') return;
+  session.state = 'ended';
+  session.wantsPointer = false;
+}
+
+export function isRunning(session) {
+  // His eyes still blink at the ending.
+  return session.state === 'playing' || session.state === 'ended';
+}
+
 export function sessionText(session) {
   const again = session.refused ? ' again' : '';
   if (session.state === 'paused') {
     return { title: 'Paused', prompt: `Click${again} to carry on`, slider: true };
   }
   if (session.state === 'waiting') {
-    return { title: '', prompt: `Click${again} to start`, slider: false };
+    return { title: 'Closing Time', prompt: `Click${again} to start your shift`, slider: false };
+  }
+  if (session.state === 'ended') {
+    return { title: '', prompt: `Click${again} to work it again`, slider: false };
   }
   return { title: '', prompt: '', slider: false };
 }
