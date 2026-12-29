@@ -31,6 +31,9 @@ const acts = {
   'stare until seen': { doing: 'staring', start: startWatching, go: stareUntilSeen },
   'keep waiting': { doing: 'waiting', go: wait },
   'look for a streak': { start: lookForStreak },
+  'stroll off': { doing: 'strolling', start: dipPaws, go: stroll },
+  'hop up': { doing: 'hopping up', start: faceGap, go: hopUp },
+  perch: { doing: 'perched', go: wait },
 };
 
 // How every visit ends, whatever he did.
@@ -46,7 +49,8 @@ function goodbye(lookBack) {
   return [...wayHome(lookBack), { do: 'hide' }, { do: 'choose' }];
 }
 
-const underMachines = ['waiting', 'hidden', 'squeezing out', 'squeezing in'];
+const hiding = ['waiting', 'hidden'];
+const underMachines = [...hiding, 'squeezing out', 'squeezing in'];
 const onHisWayHome = ['hopping down', 'leaving', 'looking back'];
 
 export function createRaccoon(routes, lists, chance) {
@@ -76,6 +80,9 @@ export function createRaccoon(routes, lists, chance) {
     prints: 0, walked: 0, // so far on this line
     messes: 0, // made so far tonight
     messId: null, // this visit's own mess, once it has made one
+    isBlue: false, // he has been in the Slush, and nothing gets it off
+    isTried: false, // you have tried to shoo him in the Slush
+    bluePrints: [], // where his blue paws will land
   };
 }
 
@@ -124,7 +131,7 @@ export function stepRaccoon(raccoon, world, seconds) {
     if (raccoon.plan?.backupIn <= 1e-9) startBackup(raccoon, world);
     left -= part;
   }
-  if (isBumped(raccoon, world.player)) shooRaccoon(raccoon, world.player);
+  if (!raccoon.isBlue && isBumped(raccoon, world.player)) shooRaccoon(raccoon, world.player);
   return events;
 }
 
@@ -146,7 +153,7 @@ function startBackup(raccoon, world) {
     return;
   }
   raccoon.memory.lastTrick = visit.trick;
-  if (['waiting', 'hidden'].includes(raccoon.doing)) {
+  if (isHidden(raccoon)) {
     startVisit(raccoon, visit, world);
     return;
   }
@@ -176,11 +183,23 @@ function isBumped(raccoon, player) {
 }
 
 export function canShoo(raccoon, player) {
-  return !underMachines.includes(raccoon.doing) && isInReach(player, raccoon, machinesInTheWay(raccoon));
+  const isOut = raccoon.isBlue ? isSeated(raccoon) && !raccoon.isTried : !underMachines.includes(raccoon.doing);
+  return isOut && isInReach(player, raccoon, machinesInTheWay(raccoon));
+}
+
+// For the label. A click while he is leaving only hurries him.
+export function wouldShoo(raccoon, player) {
+  return canShoo(raccoon, player) && !onHisWayHome.includes(raccoon.doing);
 }
 
 // Call only when canShoo is true, or when you have walked into him.
 export function shooRaccoon(raccoon, player) {
+  if (raccoon.isBlue) {
+    // He only stares, but the shift report counts the try.
+    raccoon.isTried = true;
+    raccoon.shoos += 1;
+    return;
+  }
   raccoon.isRunning = true;
   // He is going anyway, so an excited click may hurry him but is not held against you.
   if (onHisWayHome.includes(raccoon.doing)) return;
@@ -190,6 +209,69 @@ export function shooRaccoon(raccoon, player) {
   raccoon.shoos += 1;
   if (raccoon.trick) holdGrudge(raccoon.memory, raccoon.trick);
   startNext(raccoon, { player });
+}
+
+// No more pranks tonight. This is not a shoo, so it leaves no grudge.
+export function sendHome(raccoon, player) {
+  const { doing, steps } = raccoon;
+  const stay = { do: 'stay hidden', seconds: Infinity };
+  raccoon.plan = null;
+  if (doing === 'squeezing in' || onHisWayHome.includes(doing)) {
+    const squeezeIn = steps.findIndex((step) => step.do === 'squeeze in');
+    raccoon.steps = [...steps.slice(0, squeezeIn + 1), stay];
+    return;
+  }
+  Object.assign(raccoon, { carrying: null, cup: null, steps: [...wayHomeFrom(raccoon), stay] });
+  startNext(raccoon, { player });
+}
+
+function wayHomeFrom(raccoon) {
+  if (isHidden(raccoon)) return [];
+  // Only the part of him that is already out has to go back in.
+  if (raccoon.doing === 'squeezing out') return [{ do: 'squeeze in', seconds: tuning.squeezeTime - raccoon.timeLeft }];
+  return [...hopFrom(raccoon), ...wayHome()];
+}
+
+export function isHidden({ doing }) {
+  return hiding.includes(doing);
+}
+
+// After the crash. He has hidden by now, so he can use any gap.
+export function comeOutBlue(raccoon, foot, seat) {
+  const gap = gapNearest(raccoon, foot);
+  const { points } = routesTo(raccoon.routes, seat)(gap);
+  const steps = [
+    { do: 'squeeze out', seconds: tuning.squeezeTime }, { do: 'go there' }, { do: 'sit', seconds: Infinity },
+  ];
+  Object.assign(raccoon, { isBlue: true, gap, points, steps });
+  startNext(raccoon);
+}
+
+export function strollToPerch(raccoon, perch) {
+  const gap = gapNearest(raccoon, perch);
+  const { points } = routesTo(raccoon.routes, gap)(raccoon);
+  const steps = [
+    { do: 'stroll off' }, { do: 'hop up', seconds: tuning.squeezeTime }, { do: 'perch', seconds: Infinity },
+  ];
+  Object.assign(raccoon, { place: perch, gap, points, steps });
+  startNext(raccoon);
+}
+
+function gapNearest({ routes }, spot) {
+  return routes.gaps.reduce((best, gap) => (distance(spot, gap) < distance(spot, best) ? gap : best));
+}
+
+export function isSeated({ isBlue, doing }) {
+  return isBlue && doing === 'sitting';
+}
+
+export function isPerched({ doing }) {
+  return doing === 'perched';
+}
+
+// You cannot walk through him in the Slush. Anywhere else, walking into him shoos him.
+export function solidSpot(raccoon) {
+  return raccoon.isBlue ? sittingOn(raccoon) : null;
 }
 
 export function sittingOn({ doing, x, y }) {
@@ -323,6 +405,14 @@ function hopDown(raccoon, world, seconds) {
   return unused;
 }
 
+function hopUp(raccoon, world, seconds) {
+  const unused = wait(raccoon, world, seconds);
+  if (unused === null) return null;
+  const { x, y, height } = raccoon.place;
+  Object.assign(raccoon, { x, y, height });
+  return unused;
+}
+
 function headOut(raccoon, { player }) {
   Object.assign(raccoon, wayOut(raccoon, player, raccoon.routes));
 }
@@ -418,12 +508,39 @@ function cross(raccoon, world, seconds, events) {
   // The hair lets a print land right at the end, whatever the rounding.
   while ((raccoon.prints + 1) * tuning.printGap <= raccoon.walked + 1e-9) {
     raccoon.prints += 1;
-    const side = raccoon.prints % 2 === 1 ? -tuning.printOffset : tuning.printOffset;
     const middle = stepFrom(place, heading, raccoon.prints * tuning.printGap);
-    announce(raccoon, events, 'print', stepFrom(middle, heading + Math.PI / 2, side));
+    announce(raccoon, events, 'print', besideHim(middle, heading, raccoon.prints));
   }
   Object.assign(raccoon, whole < length ? stepFrom(place, heading, raccoon.walked) : place.to);
   return whole < length ? null : (whole - length) / tuning.crossSpeed;
+}
+
+// By turns left and right of his way, starting on the left.
+function besideHim(middle, heading, print) {
+  const side = print % 2 === 1 ? -tuning.printOffset : tuning.printOffset;
+  return stepFrom(middle, heading + Math.PI / 2, side);
+}
+
+// His way has corners, so walking it once ahead of time finds where each paw
+// lands. Then it cannot matter how long each frame is.
+function dipPaws(raccoon) {
+  const ahead = { x: raccoon.x, y: raccoon.y, points: [...raccoon.points] };
+  const bluePrints = Array.from({ length: tuning.bluePrints }, (_, i) => {
+    walk(ahead, tuning.printGap / tuning.trotSpeed, tuning.trotSpeed);
+    return besideHim(ahead, ahead.heading, i + 1);
+  });
+  Object.assign(raccoon, { bluePrints, prints: 0, walked: 0 });
+}
+
+function stroll(raccoon, world, seconds, events) {
+  raccoon.walked += seconds * tuning.trotSpeed;
+  const { bluePrints, walked } = raccoon;
+  while (raccoon.prints < bluePrints.length && (raccoon.prints + 1) * tuning.printGap <= walked + 1e-9) {
+    // No number, as these never count as a Raccoon Mess.
+    events.push({ id: null, kind: 'blue print', ...bluePrints[raccoon.prints] });
+    raccoon.prints += 1;
+  }
+  return walk(raccoon, seconds, tuning.trotSpeed);
 }
 
 // One number for the whole trail or spill, taken only once there is a mess.
