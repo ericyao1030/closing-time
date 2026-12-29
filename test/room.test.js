@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { room } from '../src/content/room.js';
+import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
+import { canStand, createRoutes } from '../src/rules/routes.js';
 
 // Decimals such as 2.8 / 0.1 do not come out exact, so measure in whole squares.
 const squares = (metres) => Math.round(metres / tuning.squareSize);
@@ -49,6 +50,23 @@ test('the room matches the spec', () => {
       { x: 11.0, y: 6.3 },
       { x: 3.2, y: 7.8 },
       { x: 7.2, y: 8.4 },
+      { x: 6.8, y: 1.3 },
+      { x: 0.5, y: 6.6 },
+      { x: 11.5, y: 3.6 },
+      { x: 3.3, y: 5.1 },
+      { x: 0.7, y: 0.7 },
+      { x: 9.7, y: 8.4 },
+      { x: 5.3, y: 6.9 },
+      { x: 1.3, y: 8.6 },
+      { x: 8.5, y: 2.3 },
+      { x: 5.3, y: 2.6 },
+      { x: 11.6, y: 8.4 },
+      { x: 1.5, y: 5.1 },
+      { x: 4.9, y: 8.6 },
+      { x: 8.5, y: 7.1 },
+      { x: 8.3, y: 0.5 },
+      { x: 10.1, y: 4.8 },
+      { x: 1.9, y: 2.0 },
     ],
   });
 });
@@ -101,4 +119,35 @@ test('every stain is on open floor', () => {
     );
     assert.equal(covered.length, 32, `stain at (${stain.x}, ${stain.y})`);
   }
+});
+
+test('there are 25 stains, well apart', () => {
+  assert.equal(room.stains.length, 25);
+  for (const [i, one] of room.stains.entries()) {
+    for (const other of room.stains.slice(i + 1)) {
+      const apart = Math.hypot(one.x - other.x, one.y - other.y);
+      assert.ok(apart >= 1.5 - 1e-9, `stains at (${one.x}, ${one.y}) and (${other.x}, ${other.y})`);
+    }
+  }
+});
+
+test('the story\'s places match the spec', () => {
+  assert.deepEqual(places, {
+    slushFoot: { x: 10.25, y: 0.85 },
+    slushSeat: { x: 9.9, y: 1.9 },
+    perch: { x: 7.2, y: 6.3, height: 1.9 },
+    lightSwitch: { x: 7.0, y: 6.3, height: 1.7 },
+  });
+});
+
+test('the story\'s places fit the room', () => {
+  const { slushFoot, slushSeat, perch, lightSwitch } = places;
+  assert.ok(canStand(createRoutes(room), slushSeat), 'he cannot stand on his seat');
+  assert.ok(slushFoot.x > 0 && slushFoot.x < room.width && slushFoot.y > 0 && slushFoot.y < room.depth);
+  assert.ok(!inMachine(slushFoot.x, slushFoot.y), 'the slush foot is inside a machine');
+  const cabinet = room.machines.find((m) => m.name === 'front right aisle machines');
+  assert.ok(perch.x > cabinet.left && perch.x < cabinet.left + cabinet.width);
+  assert.ok(perch.y > cabinet.top && perch.y < cabinet.top + cabinet.depth);
+  assert.equal(lightSwitch.x, cabinet.left);
+  assert.ok(lightSwitch.y > cabinet.top && lightSwitch.y < cabinet.top + cabinet.depth);
 });

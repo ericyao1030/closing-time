@@ -76,4 +76,31 @@ export const tuning = Object.freeze({
   cornerInset: 0.5, // metres
   doorInset: 0.4, // metres
   behindDistance: 1.2, // metres
+  lookLesson: Math.PI / 2, // radians turned, left and right together
+  walkLesson: 2, // metres
+  stopLessonTime: 5, // seconds
+  firstPrankSquares: 120, // squares cleaned before he looks for a place
+  firstPrankSeen: 1, // seconds in view
+  firstPrankGiveUp: 15, // seconds of staring unseen
+  firstPrankBackup: 90, // seconds of play
+  hintAfter: 20, // seconds without progress
+  switchProgress: 1, // metres nearer
+  arrowHelpsFrom: 270, // squares left
+  captionTime: 4, // seconds
+  slushSquares: 1800, // squares
+  slushTime: 6, // seconds
+  crashSideAngle: 120 * Math.PI / 180, // radians; further round is behind you
+  bluePrints: 8, // prints
+  switchReach: 2.5, // metres
+  switchAngle: 10 * Math.PI / 180, // radians, counting up and down
+  darkArrowAfter: 3, // seconds
+  darkBlinksTake: 5, // seconds
+  darkEndsAfter: 15, // seconds
+  eyesAngle: 30 * Math.PI / 180, // radians
+  raccoonEyeHeight: 0.45, // metres above whatever he sits on
+  lidTime: 0.5, // seconds to close, and to open
+  lidsShut: 0.25, // seconds
+  // Freezing the outer object leaves a list inside it open to change.
+  darkBlinks: Object.freeze([0.75, 3]), // seconds after you see him
+  endBlinkEvery: 4, // seconds
 });

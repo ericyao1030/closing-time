@@ -25,5 +25,31 @@ export const room = {
     { x: 11.0, y: 6.3 },
     { x: 3.2, y: 7.8 },
     { x: 7.2, y: 8.4 },
+    { x: 6.8, y: 1.3 },
+    { x: 0.5, y: 6.6 },
+    { x: 11.5, y: 3.6 },
+    { x: 3.3, y: 5.1 },
+    { x: 0.7, y: 0.7 },
+    { x: 9.7, y: 8.4 },
+    { x: 5.3, y: 6.9 },
+    { x: 1.3, y: 8.6 },
+    { x: 8.5, y: 2.3 },
+    { x: 5.3, y: 2.6 },
+    { x: 11.6, y: 8.4 },
+    { x: 1.5, y: 5.1 },
+    { x: 4.9, y: 8.6 },
+    { x: 8.5, y: 7.1 },
+    { x: 8.3, y: 0.5 },
+    { x: 10.1, y: 4.8 },
+    { x: 1.9, y: 2.0 },
   ],
+};
+
+// Where the night's story happens. Kept apart from the room, which only says
+// what is built there.
+export const places = {
+  slushFoot: { x: 10.25, y: 0.85 }, // where the Slush starts, under its machine
+  slushSeat: { x: 9.9, y: 1.9 }, // where he sits in the Slush
+  perch: { x: 7.2, y: 6.3, height: 1.9 }, // on top of the front right aisle machines
+  lightSwitch: { x: 7.0, y: 6.3, height: 1.7 }, // on their left side, below the perch
 };

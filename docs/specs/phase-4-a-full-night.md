@@ -402,6 +402,9 @@ This design changes what these tests describe, so updating them is not weakening
 | In `test/floor.test.js`: the two square counts in "stains need three passes and the rest one", now 8,200 and 800 **(owner, while planning)** | 25 stains |
 | In `test/raccoon-visits.test.js`: the chance number in "one very long step is the same as many short ones" **(owner, while planning)** | It was picked because he never comes within a metre of the player that night. The planned first prank changes that night |
 
+One more was allowed while executing: the first lap in the walk-and-mop test gets a stop at (1, 1.2) **(owner)**. Five
+ordinary squares beside two new stains are no longer small enough to clear themselves on that lap.
+
 Every other test must pass unchanged. If one does not, stop and ask.
 
 ## Approaches considered

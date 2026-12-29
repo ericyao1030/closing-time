@@ -79,8 +79,38 @@ test('tuning numbers match the spec', () => {
     cornerInset: 0.5,
     doorInset: 0.4,
     behindDistance: 1.2,
+    lookLesson: Math.PI / 2,
+    walkLesson: 2,
+    stopLessonTime: 5,
+    firstPrankSquares: 120,
+    firstPrankSeen: 1,
+    firstPrankGiveUp: 15,
+    firstPrankBackup: 90,
+    hintAfter: 20,
+    switchProgress: 1,
+    arrowHelpsFrom: 270,
+    captionTime: 4,
+    slushSquares: 1800,
+    slushTime: 6,
+    crashSideAngle: 120 * Math.PI / 180,
+    bluePrints: 8,
+    switchReach: 2.5,
+    switchAngle: 10 * Math.PI / 180,
+    darkArrowAfter: 3,
+    darkBlinksTake: 5,
+    darkEndsAfter: 15,
+    eyesAngle: 30 * Math.PI / 180,
+    raccoonEyeHeight: 0.45,
+    lidTime: 0.5,
+    lidsShut: 0.25,
+    darkBlinks: [0.75, 3],
+    endBlinkEvery: 4,
   });
 });
 test('nothing can change the tuning numbers by accident', () => {
   assert.ok(Object.isFrozen(tuning));
+});
+
+test('nothing can change the blink times by accident', () => {
+  assert.ok(Object.isFrozen(tuning.darkBlinks));
 });

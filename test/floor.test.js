@@ -16,7 +16,7 @@ test('stains need three passes and the rest one', () => {
       found[passesLeft(floor, column, row)] += 1;
     }
   }
-  assert.deepEqual(found, [1800, 8744, 0, 256]);
+  assert.deepEqual(found, [1800, 8200, 0, 800]);
 });
 
 const openRoom = {

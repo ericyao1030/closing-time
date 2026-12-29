@@ -126,7 +126,7 @@ Nothing else in an existing test may change. The spec has the reasons.
 | `tuning numbers match the spec` | New numbers. `firstVisitDelay` goes | 1, 10 |
 | `the room matches the spec` | The 17 new stains | 1 |
 | `stains need three passes and the rest one` | Its counts become `[1800, 8200, 0, 800]` **(owner, while planning)** | 1 |
-| `a player can mop the whole arcade` | `scrubRoute` gets the 17 new stains | 1 |
+| `a player can mop the whole arcade` | `scrubRoute` gets the 17 new stains. `firstLap` gets one more stop, at (1, 1.2) **(owner, while executing)** | 1 |
 | `each state has its text`, in `test/session.test.js` | The two `waiting` rows | 4a |
 | `his first visit is 20 seconds after it`, `he waits for the first clean`, `he keeps trying until something fits` | Replaced by the tests in task 10 | 10 |
 | `a silly visit starts out of view` | Only how it gets past his first visit | 10 |
