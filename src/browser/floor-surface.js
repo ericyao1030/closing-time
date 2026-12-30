@@ -25,6 +25,7 @@ uniform vec2 roomSize;
 uniform vec3 lamp;
 uniform vec4 machines[${machineCount}]; // left, back, right, front
 uniform float machineHeight;
+uniform bool isLit;
 varying vec4 mirrorSpot;
 varying vec3 worldSpot;
 
@@ -36,7 +37,8 @@ const vec3 GRIME = vec3(0.100, 0.076, 0.048);
 const vec3 MUD = vec3(0.34, 0.155, 0.06);
 const vec3 DRINK = vec3(1.25, 0.15, 0.30);
 const vec3 POPCORN = vec3(1.45, 0.98, 0.16);
-const vec3 BLUE = vec3(0.05, 0.40, 1.60); // Slush and blue prints
+// Slush and blue prints. Enough green to stay brighter than a drink in dark corners.
+const vec3 BLUE = vec3(0.07, 0.70, 2.20);
 const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118);
 const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068);
 const int BLUR_SAMPLES = 25;
@@ -173,6 +175,12 @@ vec3 blurredMirror(vec2 spot) {
 }
 
 void main() {
+  // Lights out: no lamp to see by, and nothing for the floor to mirror.
+  if (!isLit) {
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+
   vec2 spot = worldSpot.xz;
   vec2 place = spot / roomSize;
   float passes = passesAt(place);
@@ -207,12 +215,14 @@ void main() {
   if (blueness > max(mess.x, max(mess.y, mess.z))) messColour = BLUE;
   vec3 colour = lightAt(spot) * mix(ground, messColour, messy);
 
-  // Grime and Raccoon Mess have no shine, so skip the blur's cost there.
-  float covered = max(dirty, messy);
-  if (covered < 1.0) {
+  // Clean floor and Slush are wet, so they shine, even Slush on top of grime.
+  // Every other mess is matt. Skip the blur's cost where nothing shines.
+  float slushShare = blue.x / max(anyMess, 0.001);
+  float wet = mix(1.0 - dirty, slushShare, messy);
+  if (wet > 0.0) {
     vec3 toEye = normalize(cameraPosition - worldSpot);
     // Like real water, it mirrors more when seen from a low angle.
-    float shine = (0.08 + 0.6 * pow(1.0 - clamp(toEye.y, 0.0, 1.0), 4.0)) * (1.0 - covered);
+    float shine = (0.08 + 0.6 * pow(1.0 - clamp(toEye.y, 0.0, 1.0), 4.0)) * wet;
     colour = mix(colour, blurredMirror(spot), shine);
   }
 
@@ -250,6 +260,7 @@ export function createFloorSurface(room, picture, messPicture, camera) {
           )),
         },
         machineHeight: { value: tuning.machineHeight },
+        isLit: { value: true },
       },
       vertexShader,
       fragmentShader: fragmentShader(machines.length),
@@ -274,6 +285,11 @@ export function createFloorSurface(room, picture, messPicture, camera) {
 export function updateFloorSurface(surface) {
   surface.dots.needsUpdate = true;
   surface.messDots.needsUpdate = true;
+}
+
+// The floor works out its own light, so turning off the room's lamp is not enough.
+export function lightFloor(surface, isLit) {
+  surface.mesh.material.uniforms.isLit.value = isLit;
 }
 
 // Half the screen picture each way is enough for a blurred reflection.
