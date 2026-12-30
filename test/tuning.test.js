@@ -104,6 +104,48 @@ test('tuning numbers match the spec', () => {
     lidsShut: 0.25,
     darkBlinks: [0.75, 3],
     endBlinkEvery: 4,
+    grumbleFirst: 10,
+    grumbleEvery: 25,
+    reactionGap: 10,
+    reactionWaits: 2,
+    hostRest: 6,
+    hostQuiet: 2,
+    remarkAfter: 5,
+    noticeReach: 2,
+    noticeAngle: 12 * Math.PI / 180,
+    noticeTime: 0.5,
+    noticeForget: 3,
+    crackers: 7,
+    crackerGoesAfter: 20,
+    longestMumble: 3.6,
+    startVolume: 0.7,
+    voices: {
+      janitor: { pitch: 98, syllable: 0.19, wander: 0.05, fall: 0.18 },
+      host: { pitch: 165, syllable: 0.14, wander: 0.22, fall: 0.04 },
+    },
+    stretch: 4,
+    lastSyllable: 1.5,
+    rests: { comma: 0.12, dots: 0.5, other: 0.28 },
+    questionRise: 0.45,
+    shoutJump: 0.25,
+    shoutDrop: 0.15,
+    stopFall: 0.18,
+    mouths: [[600, 1000], [450, 1700], [350, 800], [550, 1500], [400, 1100]],
+    syllableFade: 0.3,
+    muffleAbove: 1300,
+    hostRange: [450, 2600],
+    loudness: {
+      hum: 0.12, bleep: 0.05, swishStill: 0.08, swishMoving: 0.35, song: 0.4, static: 0.12, crackle: 0.03,
+      janitor: 0.5, host: 0.45, crash: 0.9, dial: 0.3, paw: 0.15, cup: 0.3, squeak: 0.25, clunk: 0.7,
+    },
+    songsWhileSpeaking: 0.4,
+    radioQuietest: 0.5,
+    soundNear: 3,
+    swishFullSpeed: 2,
+    shortestBleepWait: 10,
+    longestBleepWait: 30,
+    pawGap: 0.3,
+    lightsOutFade: 0.5,
   });
 });
 test('nothing can change the tuning numbers by accident', () => {
@@ -112,4 +154,13 @@ test('nothing can change the tuning numbers by accident', () => {
 
 test('nothing can change the blink times by accident', () => {
   assert.ok(Object.isFrozen(tuning.darkBlinks));
+});
+
+test('nothing can change the lists of numbers by accident', () => {
+  const unfrozen = (value, name) => {
+    if (typeof value !== 'object') return [];
+    const inside = Object.entries(value).flatMap(([key, part]) => unfrozen(part, `${name}.${key}`));
+    return Object.isFrozen(value) ? inside : [name, ...inside];
+  };
+  assert.deepEqual(unfrozen(tuning, 'tuning'), []);
 });

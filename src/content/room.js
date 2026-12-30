@@ -53,3 +53,19 @@ export const places = {
   perch: { x: 7.2, y: 6.3, height: 1.9 }, // on top of the front right aisle machines
   lightSwitch: { x: 7.0, y: 6.3, height: 1.7 }, // on their left side, below the perch
 };
+
+// Apart from `places`, which is only for the story.
+export const radioSpot = { x: 5.0, y: 6.3, height: 1.3 }; // on the right end of the front left machines
+
+// What he comments on when he walks up and looks. A height of 0 is on the floor.
+export const things = [
+  { name: 'dish', x: 0.2, y: 0.2, height: 0 },
+  { name: 'feeding note', x: 3.5, y: 6.8, height: 1.5 },
+  { name: 'slush note', x: 9.5, y: 0.4, height: 1.5 },
+  { name: 'mop note', x: 8.5, y: 3.8, height: 1.5 },
+  { name: 'leaning machine', x: 2.5, y: 0.8, height: 1.4 },
+  { name: 'coin machine', x: 8.0, y: 2.8, height: 1.4 },
+  { name: 'claw machine', x: 9.2, y: 6.8, height: 1.3 },
+  { name: 'high scores', x: 3.5, y: 2.8, height: 1.4 },
+  { name: 'clock', x: 12.0, y: 5.0, height: 2.2 },
+];

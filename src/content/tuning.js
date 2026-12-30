@@ -102,4 +102,51 @@ export const tuning = Object.freeze({
   // Freezing the outer object leaves a list inside it open to change.
   darkBlinks: Object.freeze([0.75, 3]), // seconds after you see him
   endBlinkEvery: 4, // seconds
+  grumbleFirst: 10, // seconds into the night
+  grumbleEvery: 25, // seconds after his last words
+  reactionGap: 10, // seconds between lines about the raccoon
+  reactionWaits: 2, // seconds before such a line is dropped
+  hostRest: 6, // seconds between bits
+  hostQuiet: 2, // seconds of quiet he needs before he starts
+  remarkAfter: 5, // seconds on one station
+  noticeReach: 2, // metres
+  noticeAngle: 12 * Math.PI / 180, // radians
+  noticeTime: 0.5, // seconds
+  noticeForget: 3, // metres
+  crackers: 7, // crackers on the dish
+  crackerGoesAfter: 20, // seconds out of view
+  longestMumble: 3.6, // seconds
+  startVolume: 0.7, // share of full
+  // How they speak. Pitch is vibrations a second. Shares are of the pitch.
+  voices: Object.freeze({
+    janitor: Object.freeze({ pitch: 98, syllable: 0.19, wander: 0.05, fall: 0.18 }),
+    host: Object.freeze({ pitch: 165, syllable: 0.14, wander: 0.22, fall: 0.04 }),
+  }),
+  stretch: 4, // times as long, for a word like "Goooood"
+  lastSyllable: 1.5, // times as long
+  rests: Object.freeze({ comma: 0.12, dots: 0.5, other: 0.28 }), // seconds
+  questionRise: 0.45, // share of the pitch
+  shoutJump: 0.25, // share
+  shoutDrop: 0.15, // share
+  stopFall: 0.18, // share
+  mouths: Object.freeze([ // vibrations a second
+    Object.freeze([600, 1000]), Object.freeze([450, 1700]), Object.freeze([350, 800]),
+    Object.freeze([550, 1500]), Object.freeze([400, 1100]),
+  ]),
+  syllableFade: 0.3, // share of it, at each end
+  muffleAbove: 1300, // vibrations a second
+  hostRange: Object.freeze([450, 2600]), // vibrations a second
+  // How loud each sound is, from 0 to 1.
+  loudness: Object.freeze({
+    hum: 0.12, bleep: 0.05, swishStill: 0.08, swishMoving: 0.35, song: 0.4, static: 0.12, crackle: 0.03,
+    janitor: 0.5, host: 0.45, crash: 0.9, dial: 0.3, paw: 0.15, cup: 0.3, squeak: 0.25, clunk: 0.7,
+  }),
+  songsWhileSpeaking: 0.4, // share
+  radioQuietest: 0.5, // share
+  soundNear: 3, // metres; full loudness within this
+  swishFullSpeed: 2, // metres a second; no louder above this
+  shortestBleepWait: 10, // seconds
+  longestBleepWait: 30, // seconds
+  pawGap: 0.3, // metres between pats
+  lightsOutFade: 0.5, // seconds
 });
