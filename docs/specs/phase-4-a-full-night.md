@@ -55,10 +55,10 @@ your shift". If the browser refuses the pointer, it says "Click again to start y
 
 ### How long it takes
 
-The goal stays **about ten minutes (owner)**. The owner mops the whole floor in 2 minutes
-10 to 30 seconds when hurrying, so the old room was too quick. The owner chose **more
-stubborn stains, about 25 (owner)**, to lengthen it. Our guess is 8 or 9 minutes for someone
-new, and nobody has measured it. If it is far out, change the number of stains first.
+The goal is **about four minutes (owner)**. It was about ten until the owner played the
+finished night, which took under four, and chose to keep it that way. The owner mops the
+whole floor in 2 minutes 10 to 30 seconds when hurrying, so the old room was too quick. The
+owner had chosen **more stubborn stains, about 25 (owner)**, to lengthen it, and they stay.
 
 The eight stains stay where they are. These 17 are new **(places: ours)**, and they were
 checked to be on open floor and at least 1.5 metres apart:
@@ -485,7 +485,7 @@ The phase is finished when a whole night plays from title to ending, in the test
 **Owner only.** Report these as "not checked yet" until the owner has done them:
 
 - [ ] You can finish a night from title to ending, then play again.
-- [ ] A steady night takes about ten minutes. Write down how long it took.
+- [ ] A steady night takes about four minutes. Write down how long it took.
 - [ ] The first prank is funny, and you saw it happen.
 - [ ] The crash comes as a surprise, and you could always tell what to do next.
 - [ ] You saw his eyes last, and it was funny, not scary.

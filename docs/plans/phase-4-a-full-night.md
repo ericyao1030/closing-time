@@ -1106,7 +1106,7 @@ Paste your results and numbers into the session.
 ### After the owner reports
 
 - Fix one thing at a time through a subagent, using the rules in task 27. Run the wave 8 gate, commit, and ask the owner to repeat **only** the checks the fix could affect.
-- If the night is far from ten minutes, change the number of stains first, as the spec says. That changes the same four tests as task 1.
+- The owner kept the night at about four minutes, so the number of stains stays at 25.
 - Changing anything marked **owner** in the spec needs the owner's yes. Update the spec, the number and its test in the same commit.
 - When items 1 to 4 all pass, tick "Owner's checks passed" and run the milestone gate.
 

@@ -46,7 +46,7 @@ When a fancier feature and a simpler one compete, the simpler one wins.
 8. A short closing moment offers a way to play again. It does not promise a
    next night.
 
-- A night takes about ten minutes at a steady pace. Beginners can take longer.
+- A night takes about four minutes at a steady pace. Beginners can take longer.
 - There is no timer and no way to lose.
 - The first two minutes work on their own: by then a player has mopped a
   satisfying streak, heard the janitor and seen the raccoon do something funny.

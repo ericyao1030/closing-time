@@ -212,7 +212,7 @@ the pause screen and the message for phones and tablets.
 **Done when:**
 
 - You can finish a night from title to ending, then play again.
-- A steady night takes about ten minutes.
+- A steady night takes about four minutes.
 - The first prank happens in view before two minutes are up.
 - If you get stuck, a hint appears after about 20 seconds.
 - A test plays a whole night from start to finish.
