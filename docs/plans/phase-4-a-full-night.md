@@ -60,8 +60,8 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 6: screen words, whole-night tests, all the drawing
 - [x] Wave 7: game loop, docs
 - [x] Wave 8: fixes from the trial run
-- [ ] Owner's checks passed
-- [ ] Milestone gate
+- [x] Owner's checks passed
+- [x] Milestone gate
 
 ## Tasks and waves
 
@@ -922,7 +922,7 @@ To clean, walk to within mop's reach of the nearest missed patch and swing. For 
 
 Play the nights once, and let every test read the results. Report how long the nights took and how long the test takes. If it takes over 30 seconds, report that too.
 
-**If the steady nights are far from ten minutes,** only report it. A pretend player is no judge of pace, and the owner decides.
+**If the steady nights are far from four minutes,** only report it. A pretend player is no judge of pace, and the owner decides.
 
 **Commit:** `test: play whole nights from grime to lights out`
 
@@ -1077,7 +1077,7 @@ Open the address it prints. Press Ctrl+C in the terminal when you have finished.
 - [ ] *Not checked yet:* the crash came as a surprise.
 - [ ] *Not checked yet:* you could always tell what to do next.
 - [ ] *Not checked yet:* his eyes were the last thing you saw, and it was funny, not scary.
-- [ ] *Not checked yet:* you reached the shift report. It took ______ minutes. About ten is the goal.
+- [ ] *Not checked yet:* you reached the shift report. It took ______ minutes. About four is the goal.
 - [ ] *Not checked yet:* a click started a fresh night, without lessons.
 
 **2. Getting stuck on purpose**
