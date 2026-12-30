@@ -1,33 +1,40 @@
-import { createControls, canHoldPointer } from './browser/controls.js';
-import { createFloorSurface, resizeFloorSurface, updateFloorSurface } from './browser/floor-surface.js';
-import { canDraw, createPicture, drawPicture, pictureSize, resizePicture } from './browser/picture.js';
-import { createRaccoonShape, drawRaccoon } from './browser/raccoon-shape.js';
-import { lookSlider, showBroken, showSessionText, showSpeed } from './browser/screen-text.js';
+import { canHoldPointer, createControls, hasMouse } from './browser/controls.js';
+import { createFloorSurface, lightFloor, resizeFloorSurface, updateFloorSurface } from './browser/floor-surface.js';
+import {
+  canDraw, createPicture, drawPicture, lightRoom, pictureSize, resizePicture,
+} from './browser/picture.js';
+import { createRaccoonShape, drawRaccoon, lightRaccoon } from './browser/raccoon-shape.js';
+import {
+  lookSlider, showBroken, showScreenWords, showSessionText, showSpeed,
+} from './browser/screen-text.js';
 import { places, room } from './content/room.js';
 import { sillyPlaces, tricks } from './content/tricks.js';
-import { createFloorPicture, fadeFloorPicture } from './game/floor-picture.js';
-import { frameSeconds, playFrame, playNight } from './game/frame.js';
+import { createFloorPicture, fadeFloorPicture, refillFloorPicture } from './game/floor-picture.js';
+import { frameSeconds } from './game/frame.js';
 import { createMessPicture, updateMessPicture } from './game/mess-picture.js';
 import { raccoonLook } from './game/raccoon-look.js';
+import { screenWords } from './game/screen-words.js';
 import {
-  broke, clicked, createSession, lookedAway, pointerGained, pointerLost, pointerRefused, sessionText,
+  broke, clicked, createSession, ended, isRunning, lookedAway, pointerGained, pointerLost,
+  pointerRefused, sessionText,
 } from './game/session.js';
+import { createShift, playShift } from './game/shift.js';
 import {
   countFrame, createSpeedLog, dotsPerPixel, speedMode, speedText, startCounting,
 } from './game/speed.js';
 import {
   clickMop, createInput, forgetInput, movePointer, pressKey, releaseKey, takeWishes,
 } from './game/wishes.js';
-import { createFloor } from './rules/floor.js';
-import { createPlayer } from './rules/player.js';
-import { createRaccoon } from './rules/raccoon.js';
+import { eyesOpen } from './rules/night.js';
 import { createRoutes } from './rules/routes.js';
 
 const readoutGap = 500; // milliseconds; writing it every frame would slow the game
 
 const session = createSession();
 
-if (!canDraw()) {
+if (!hasMouse()) {
+  cannotPlay('The arcade needs a keyboard and a trackpad or mouse. Come back on a laptop.');
+} else if (!canDraw()) {
   cannotPlay("This browser can't draw the arcade. Try an up-to-date Chrome, Edge, Safari or Firefox.");
 } else if (!canHoldPointer()) {
   cannotPlay("This browser can't hold the pointer, which the game needs. Try an up-to-date Chrome, Edge, Safari or Firefox on a laptop or desktop.");
@@ -46,6 +53,7 @@ function startGame() {
   const input = createInput();
   const mode = speedMode(window.location.search);
   const log = createSpeedLog();
+  let shift = null; // stays so if something breaks while it is being made
   let previous = null;
   let nextFrame = null;
   let readoutAt = 0;
@@ -76,12 +84,10 @@ function startGame() {
   window.addEventListener('error', stop, true);
   window.addEventListener('unhandledrejection', stop);
 
-  const player = createPlayer(room);
-  const floor = createFloor(room);
-  const raccoon = createRaccoon(createRoutes(room), { tricks, sillyPlaces }, Math.random);
-  const night = { player, floor, room, raccoon };
-  const floorPicture = createFloorPicture(floor);
-  const messPicture = createMessPicture(floor);
+  const routes = createRoutes(room);
+  shift = newShift(false);
+  const floorPicture = createFloorPicture(shift.floor);
+  const messPicture = createMessPicture(shift.floor);
   const picture = createPicture(holder, room, places, () => {
     stop();
     showBroken('Something broke. Reload the page to try again.', 'The browser lost the 3D drawing.');
@@ -90,43 +96,50 @@ function startGame() {
   const raccoonShape = createRaccoonShape();
   picture.scene.add(surface.mesh, raccoonShape.group);
 
-  // A step that takes no time and wishes for nothing says where the mop starts.
-  let mop = playFrame(night, 0, takeWishes(input, lookSlider()));
-
   resize();
   window.addEventListener('resize', resize);
   showReadout();
   showSessionText(sessionText(session));
 
+  function newShift(lessonsDone) {
+    return createShift({
+      room, places, routes, lists: { tricks, sillyPlaces }, chance: Math.random, lessonsDone,
+    });
+  }
+
   // Every session change goes through here, so that play starts and stops in one
   // place and there is never more than one frame waiting.
   function change(rule) {
-    const wasPlaying = session.state === 'playing';
+    const before = session.state;
+    const wasRunning = isRunning(session);
     const answer = rule(session);
-    const playing = session.state === 'playing';
-    if (playing !== wasPlaying) {
+    if (session.state !== before) {
       forgetInput(input);
       previous = null;
-      if (playing) startPlay();
-      else stopPlay();
+      if (before === 'ended' && session.state === 'playing') startAgain();
+      if (session.state === 'playing') startCounting(log);
+      if (before === 'playing') showReadout();
+      // Frames never stop at the ending, so a new night must not start a second run of them.
+      if (!wasRunning && isRunning(session)) nextFrame = requestAnimationFrame(frame);
+      if (wasRunning && !isRunning(session)) window.cancelAnimationFrame(nextFrame);
     }
     showSessionText(sessionText(session));
+    if (shift) showWords();
     return answer;
   }
 
-  function startPlay() {
-    startCounting(log);
-    nextFrame = requestAnimationFrame(frame);
-  }
-
-  function stopPlay() {
-    window.cancelAnimationFrame(nextFrame);
-    showReadout();
+  // The 3D scene is kept, because a second one each night would use up memory.
+  function startAgain() {
+    shift = newShift(true);
+    refillFloorPicture(floorPicture, shift.floor);
+    updateMessPicture(messPicture, shift.floor);
+    updateFloorSurface(surface);
   }
 
   function stop() {
-    change(broke);
+    // First, in case what broke breaks again while showing the change.
     controls.letPointerGo();
+    change(broke);
   }
 
   function frame(now) {
@@ -135,16 +148,22 @@ function startGame() {
     const wishes = takeWishes(input, lookSlider());
 
     const rulesStart = performance.now();
-    mop = playNight(night, seconds, wishes);
+    playShift(shift, seconds, wishes);
     const rulesTime = performance.now() - rulesStart;
 
+    if (session.state === 'playing' && shift.night.moment === 'ended') {
+      change(ended);
+      controls.letPointerGo();
+    }
+
     // Ask both every time, or a fading floor would hold up the mess.
-    const floorChanged = fadeFloorPicture(floorPicture, floor, seconds);
-    const messChanged = updateMessPicture(messPicture, floor);
+    const floorChanged = fadeFloorPicture(floorPicture, shift.floor, seconds);
+    const messChanged = updateMessPicture(messPicture, shift.floor);
     if (floorChanged || messChanged) updateFloorSurface(surface);
     draw();
+    showWords();
 
-    if (mode !== 'off') {
+    if (mode !== 'off' && session.state === 'playing') {
       countFrame(log, now, rulesTime);
       if (now - readoutAt >= readoutGap) {
         readoutAt = now;
@@ -158,8 +177,17 @@ function startGame() {
   // Every picture places him first, even the one before play starts, or he would
   // show up in a corner of the room before he has come out.
   function draw() {
-    drawRaccoon(raccoonShape, raccoonLook(raccoon, player, floor));
+    const { raccoon, player, floor, night, mop } = shift;
+    const isLit = night.moment !== 'dark' && night.moment !== 'ended';
+    lightFloor(surface, isLit);
+    lightRaccoon(raccoonShape, isLit);
+    lightRoom(picture, isLit);
+    drawRaccoon(raccoonShape, raccoonLook(raccoon, player, floor, eyesOpen(night)));
     drawPicture(picture, player, mop);
+  }
+
+  function showWords() {
+    showScreenWords(screenWords(shift), session.state === 'playing');
   }
 
   function showReadout() {
