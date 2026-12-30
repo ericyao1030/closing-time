@@ -82,6 +82,24 @@ styles and may be used. Each licence was checked on the song's own page or the a
 - **If a song cannot load,** the station plays soft static, shows "[Radio: just static]" and writes the reason in the browser's
   console. The night carries on, because no song is needed to finish it. **(ours)**
 
+### How the files were made
+
+Galaxy Guppy was converted with VLC, a free media player already installed on the computer used, and not with the
+OpenMPT and LAME tools the plan expected: those were to come from Homebrew, a Mac tool installer, which could not
+install anything on that account.
+
+- **Fetched:** the owner downloaded the `.it` file by hand. The title inside it is "Galaxy Guppy".
+- **Converted:** VLC 3.0.24 played it once through into an MP3 at a constant 128 kilobits a second, two channels,
+  44.1 kHz. It reads `.it` files with a library called libmodplug. Noise reduction, reverb, bass boost and surround
+  were off.
+- **The other three** were downloaded from the pages above and re-encoded with VLC at 128 kilobits a second too.
+  They came out about 0.4 dB quieter than the downloads, a very small difference.
+- **Lengths:** each finished file's length in seconds is in `src/content/songs.js`, and a test checks it against the
+  file. The game ends a song by that number and never asks the sound.
+- **Galaxy Guppy is noticeably quieter than the other three,** by roughly 6 to 11 dB. It was not turned up, because the
+  songs are not to be changed. libmodplug may also sound a little different from OpenMPT. Listening to station 2 is
+  part of the owner's check.
+
 ### Credits
 
 The pause screen lists every song, even where credit is optional **(owner)**:

@@ -307,6 +307,10 @@ The owner chose this over a plain "Shift over". **(owner)**
 - Keep the captions in one list, so that phase 5 can reword them. Phase 5 decides who speaks when, so build only
   this simple waiting line now.
 
+**Since phase 5:** one part called Talk (`src/rules/talk.js`) replaced this waiting line, and also decides when the
+janitor's chatter and the radio host may speak. Story captions still take turns and the crash still never waits.
+`docs/specs/phase-5-voices-radio-and-sound.md` has the full order.
+
 ## The words on screen
 
 - **Captions** are at the bottom. **Lessons and hints** are just above them, so they never overlap. **Labels** are

@@ -33,12 +33,16 @@ This gives us two things:
         v
    RULES                                      CONTENT
    Player | Floor | Raccoon | Night           room layout, tricks,
-   Lessons | Captions | Arrow | Clicks  <--   lines, tuning numbers
-   Talk (phase 5)
+   Lessons | Arrow | Clicks              <--  lines, words, songs,
+   Talk | Radio | Noticing | Chatter          tuning numbers
         |
         |  current state, and announcements
         v
-   Picture  |  Sound  |  On-screen text
+   Picture  |  On-screen text  |  Sound plan
+                                      |
+                                      |  what should be heard now
+                                      v
+                                    Sound  <-->  Mumble
 ```
 
 The **game loop** runs this from top to bottom many times a second.
@@ -54,17 +58,24 @@ The **game loop** runs this from top to bottom many times a second.
 | **Raccoon** | Chooses where he goes and which prank he does. Reacts to being shooed and keeps to the limit on Raccoon Messes. Plans his first prank so that you see it. |
 | **Night** | Moves the story along: Old Grime, crash, Slush, lights out, ending. Decides when a hint is needed and what the arrow should point at. It only announces what happens next, and never changes the other parts itself. |
 | **Lessons** | Teaches the controls one at a time: which lesson to show, and when you have done it. |
-| **Captions** | Makes story captions take turns, so only one shows at a time. |
 | **Arrow** | Works out which side the thing you need is on, or that it is already in view. |
-| **Clicks** | Decides who gets a click (the raccoon, the light switch or the mop) and which label says so, together so they always agree. |
-| **Talk** (phase 5, not built yet) | Decides who speaks and when, so only one person talks at a time. Also runs the radio: on or off, chatter or song. |
+| **Clicks** | Decides who gets a click (the raccoon, the light switch, the radio or the mop, in that order) and which label says so, together so they always agree. |
+| **Talk** | Decides who speaks and when, so there are never two voices and only one caption shows. Story lines and the crash come first, and a host who is cut off says that caption again. |
+| **Radio** | Keeps the station (off, or one of three), each music station's song and place in it, and what the host says next. A song that cannot load leaves its station playing static. |
+| **Noticing** | Works out which of the things around the room you have stopped to look at, and takes one cracker from the dish after he has mentioned it. |
+| **Chatter** | Chooses when the janitor grumbles, reacts to the raccoon or remarks on a station or a thing you noticed, and which line. Talk decides whether he gets to say it. |
 
-**Where they live.** Most parts are in `src/rules/`. The Arrow is
-`src/rules/pointing.js`. Clicks is `src/game/clicks.js`, because it joins the
-Raccoon and the light switch. `src/game/shift.js` runs a whole night: it steps
-each part in order and passes the Night's announcements on to the others. For
-example, when the Night announces "crash", it starts the Slush spreading, brings
-the raccoon out blue and shows the crash caption.
+**Where they live.** Most parts are in `src/rules/`, including
+`src/rules/talk.js`, `radio.js`, `noticing.js` and `chatter.js`. Chatter and the
+Radio share `src/rules/picking.js`, so that no line repeats until the others of
+its kind have been said. The Arrow is `src/rules/pointing.js`. Clicks is
+`src/game/clicks.js`, because it decides between the Raccoon, the light switch,
+the radio and the mop. `src/game/shift.js` runs a whole night: it steps each part
+in order and passes the Night's announcements on to the others. For example, when
+the Night announces "crash", it starts the Slush spreading, brings the raccoon
+out blue, shows the crash caption and gets the host ready to ask what that was.
+It also passes on each frame what Chatter and the Radio offer to say, and tells
+them which lines Talk started.
 
 **How the Floor works.** The floor is a grid of small squares, like graph paper.
 Each square records how much of each kind of mess is on it: Old Grime, Raccoon
@@ -81,8 +92,12 @@ add to.
   notice are. The Player, Raccoon and Picture share it, so they always agree.
 - **Raccoon tricks:** one entry for each trick, saying when he can do it and
   what happens.
-- **Lines:** the words for the janitor and radio host, with when each can be
-  said and how long its caption stays up.
+- **Lines:** the janitor's chatter and the radio host's bits, each with when it
+  can be said. The story captions, the tuning captions and the other words on
+  screen are kept in `src/content/words.js`. Every caption stays up for the same
+  time, which is a tuning number.
+- **Songs:** each song's station, length and credit, in `src/content/songs.js`.
+  The radio and the credits read the same list.
 - **Tuning numbers:** mop speed, the Raccoon Mess limit, hint delay and so on,
   together in one file.
 
@@ -93,8 +108,10 @@ movement or sound it needs.
 
 | Part | What it does |
 |---|---|
-| **Picture** | Draws the room, the floor, the mop and the raccoon in 3D. Handles the dark ending and his blinking eyes. |
-| **Sound** | Plays the machine hum, mopping, crash, mumbles and songs. |
+| **Picture** | Draws the room, the floor, the mop and the raccoon in 3D. Handles the dark ending and his blinking eyes. `src/browser/room-details.js` adds the radio and the things to notice. |
+| **Sound plan** | `src/game/sound-plan.js` works out what should be heard now: how loud, from which side, what is being said and which short sounds just happened. It needs no browser, so it can be tested. |
+| **Mumble** | `src/game/mumble.js` turns a line into syllables, each with a time, length, pitch and mouth shape. |
+| **Sound** | `src/browser/sound.js` plays what the sound plan and Mumble say, and decides nothing itself. The short sounds, hum and mumbles are made in code, and the songs are files. |
 | **On-screen text** | Shows the title, captions, click labels, lessons, hints, arrow, pause screen and ending. What the words say during the night is decided in `src/game/screen-words.js`, so it can be tested. |
 
 ### Connecting parts
@@ -104,11 +121,16 @@ movement or sound it needs.
   mean for the story.
 - **The game loop** passes time and wishes to the rules, then lets the picture,
   sound and text catch up. It also starts, pauses and restarts the night.
+- **Sound** is set up in the first click that starts the shift, because browsers
+  allow sound only after a click, and is kept for later nights. Each night gets a
+  new sound plan. If the browser cannot make sound, the pause screen says so and
+  the night plays silently.
 
 ## How the parts connect
 
 - **Information flows one way.** Controls feed the rules, and the rules feed
-  what you see and hear.
+  what you see and hear. The one thing sent back is news that a song will not
+  load, which the game loop passes to the Radio.
 - **There are two kinds of message.** *Current state* is what is true now, such
   as where the raccoon is. *Announcements* are things that just happened, such
   as "crash" or "raccoon shooed".
@@ -118,7 +140,8 @@ movement or sound it needs.
   number themselves. A test can supply both, so it gives the same result every
   time.
 - **Pausing stops time.** The loop stops running the rules and silences the
-  sound, so nothing can move on while paused.
+  sound, so nothing can move on while paused. Each sound later carries on from
+  where it was.
 - **Captions set the timing, not sound.** A joke lasts as long as its caption,
   so the night works the same with sound off.
 - **Errors are shown.** If something needed cannot load, such as the raccoon,
@@ -162,8 +185,8 @@ changes.
 
 - **Mumbles** are made in code from short voice-like sounds. There are no actors
   or recordings.
-- **Songs** are files that load after the game opens, so they do not slow the
-  start.
+- **Songs** are files that start loading after the first click, so they do not
+  slow the start.
 
 ## Build order
 
