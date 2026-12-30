@@ -55,7 +55,7 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 1: numbers and places, lines, picking lines, songs, page words, aiming
 - [x] Wave 2: Talk, radio, noticing, mumbles
 - [x] Wave 3: captions move to Talk, chatter, the sound plan
-- [ ] Wave 4: using the radio, credits
+- [x] Wave 4: using the radio, credits
 - [ ] Wave 5: chatter in the shift, playing sound, drawing the details, the page
 - [ ] Wave 6: game loop, whole-night tests, docs
 - [ ] Wave 7: fixes from the trial run

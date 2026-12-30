@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
+import { songs } from '../src/content/songs.js';
 import { words } from '../src/content/words.js';
 import { screenWords } from '../src/game/screen-words.js';
+import { credits } from '../src/game/screen-words.js';
 import { createTalk, say } from '../src/rules/talk.js';
 import { createLessons } from '../src/rules/lessons.js';
 
@@ -96,4 +98,24 @@ test('the report comes at the ending', () => {
     caption: '', line: '', label: '', arrow: null,
     report: { title, lines: [[made, 14], [cleaned, 11], [shooed, 9], [worked, 0]] },
   });
+});
+
+test('every song is credited', () => {
+  assert.deepEqual(credits(songs), [
+    {
+      title: '"BossaBossa" by Kevin MacLeod (incompetech.com)',
+      licence: [
+        'Licensed under Creative Commons: By Attribution 4.0',
+        'https://creativecommons.org/licenses/by/4.0/',
+      ],
+    },
+    { title: '"Winter Blues" by HoliznaCC0', licence: [] },
+    { title: '"Galaxy Guppy" by ko0x (100kb.de)', licence: [] },
+    { title: '"Chill lofi inspired" by omfgdude (opengameart.org)', licence: [] },
+  ]);
+});
+
+test('a song without a site has no brackets', () => {
+  const winterBlues = songs.filter((song) => song.title === 'Winter Blues');
+  assert.equal(credits(winterBlues)[0].title, '"Winter Blues" by HoliznaCC0');
 });

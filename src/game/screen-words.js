@@ -19,6 +19,14 @@ export function screenWords(shift) {
   };
 }
 
+// Read from the song list, so a song cannot be added without its credit.
+export function credits(songs) {
+  return songs.map(({ title, by, site, licence }) => ({
+    title: `"${title}" by ${by}${site === null ? '' : ` (${site})`}`,
+    licence,
+  }));
+}
+
 function lineNow({ hint, hintAhead, lessons }) {
   if (hint === null) return words.lessons[currentLesson(lessons)] ?? '';
   if (hint === 'mop') return words.hints.mop;
