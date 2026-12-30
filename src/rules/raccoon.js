@@ -182,6 +182,10 @@ function isBumped(raccoon, player) {
     && distance(player, raccoon) <= tuning.bumpDistance;
 }
 
+export function seesRaccoon(raccoon, player) {
+  return !underMachines.includes(raccoon.doing) && isInView(player, raccoon, machinesInTheWay(raccoon));
+}
+
 export function canShoo(raccoon, player) {
   const isOut = raccoon.isBlue ? isSeated(raccoon) && !raccoon.isTried : !underMachines.includes(raccoon.doing);
   return isOut && isInReach(player, raccoon, machinesInTheWay(raccoon));
