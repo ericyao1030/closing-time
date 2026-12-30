@@ -150,7 +150,8 @@ function addSticker(group, { glowing }) {
 function addClawMachine(group, { glowing }) {
   const frame = new MeshLambertMaterial({ color: '#c03a5a' });
   const depth = 0.16;
-  addBox(group, [0.44, 0.6, 0.01], [0, 0, 0.005], new MeshLambertMaterial({ color: '#1c2438' }));
+  // Only as wide as the space between the sides. Flush with them, the two would flicker.
+  addBox(group, [0.4, 0.6, 0.01], [0, 0, 0.005], new MeshLambertMaterial({ color: '#1c2438' }));
   addBox(group, [0.44, 0.08, depth], [0, -0.3, depth / 2], frame);
   addBox(group, [0.44, 0.06, depth], [0, 0.3, depth / 2], frame);
   for (const x of [-0.21, 0.21]) addBox(group, [0.02, 0.6, depth], [x, 0, depth / 2], frame);
@@ -180,7 +181,7 @@ function addClawMachine(group, { glowing }) {
   addJanitor(group, glowing, [0.075, -0.26, 0.11]);
 
   // Last, so that it is seen through, and faint, so that the toys stay clear.
-  glowing.push(addBox(group, [0.4, 0.53, 0.004], [0, -0.005, depth - 0.002], new MeshBasicMaterial({
+  glowing.push(addBox(group, [0.4, 0.53, 0.004], [0, 0.005, depth - 0.002], new MeshBasicMaterial({
     color: '#bfe4f0', transparent: true, opacity: 0.1, depthWrite: false,
   })));
 }
