@@ -52,7 +52,7 @@ These situations are likely to catch a player out, and the spec only hints at th
 
 The main session ticks a wave here, in that wave's last commit. **The first unticked line is where to resume.**
 
-- [ ] Wave 1: numbers and places, lines, picking lines, songs, page words, aiming
+- [x] Wave 1: numbers and places, lines, picking lines, songs, page words, aiming
 - [ ] Wave 2: Talk, radio, noticing, mumbles
 - [ ] Wave 3: captions move to Talk, chatter, the sound plan
 - [ ] Wave 4: using the radio, credits

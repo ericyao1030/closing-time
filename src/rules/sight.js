@@ -21,10 +21,15 @@ export function liftTowards(player, spot) {
   return Math.atan2(spot.height - tuning.eyeHeight, level) - player.tilt;
 }
 
+// One rule for everything you can point at, so that they all feel the same to aim at.
+export function isLookingAt(player, spot, machines, reach, angle) {
+  return Math.hypot(spot.x - player.x, spot.y - player.y) <= reach
+    && angleFromView(player, spot) <= angle
+    && nothingBetween(player, spot, machines);
+}
+
 export function isLookingAtSwitch(player, lightSwitch, machines) {
-  return Math.hypot(lightSwitch.x - player.x, lightSwitch.y - player.y) <= tuning.switchReach
-    && angleFromView(player, lightSwitch) <= tuning.switchAngle
-    && nothingBetween(player, lightSwitch, machines);
+  return isLookingAt(player, lightSwitch, machines, tuning.switchReach, tuning.switchAngle);
 }
 
 export function seesEyes(player, eyes) {
