@@ -76,7 +76,8 @@ runs from the back wall, at the top of the sketch, to the front wall. **(ours)**
 - **You start** at (6.0, 8.2), just inside the door, facing the back wall.
 - **The door** stays shut and acts as wall. It is centred on the front wall, from
   x = 5.5 to 6.5. The layout records it so that phase 2 can draw it.
-- **Eight stubborn stains** are in the same places every night. **(ours)** Each is
+- **Eight stubborn stains** are in the same places every night. **(ours)** Phase 4
+  raised them from 8 to 25; `src/content/room.js` lists where they all are. Each is
   a circle 0.6 metres across. Their middles are (10.2, 1.2), (3.5, 1.8),
   (1.0, 3.3), (6.0, 4.8), (8.4, 4.6), (11.0, 6.3), (3.2, 7.8) and (7.2, 8.4).
 

@@ -16,8 +16,8 @@ browser. The picture, sound and on-screen text follow the rules and never change
 them.
 
 For example, you mop the last Old Grime. The rules announce "crash". The picture
-spreads blue Slush, the sound plays the crash and the text shows its caption.
-None of the three needs to know about the others.
+draws blue Slush as the Floor spreads it, the sound plays the crash and the text
+shows its caption. None of the three needs to know about the others.
 
 This gives us two things:
 
@@ -32,8 +32,10 @@ This gives us two things:
         |  what the player wants to do
         v
    RULES                                      CONTENT
-   Player | Floor | Raccoon | Night | Talk <-- room layout, tricks,
-        |                                      lines, tuning numbers
+   Player | Floor | Raccoon | Night           room layout, tricks,
+   Lessons | Captions | Arrow | Clicks  <--   lines, tuning numbers
+   Talk (phase 5)
+        |
         |  current state, and announcements
         v
    Picture  |  Sound  |  On-screen text
@@ -47,11 +49,22 @@ The **game loop** runs this from top to bottom many times a second.
 
 | Part | What it does |
 |---|---|
-| **Player** | Tracks where you stand, what you are looking at and whether you are mopping. Stops you at walls and machines. Works out what a click will do. |
-| **Floor** | Tracks every mess on the floor. Cleans where the mop passes, counts what is left, clears tiny missed bits and finds larger missed patches. |
-| **Raccoon** | Chooses where he goes and which prank he does. Reacts to being shooed and keeps to the limit on Raccoon Messes. |
-| **Night** | Moves the story along: Old Grime, crash, Slush, lights out, ending. Times the planned first prank and decides when a hint or arrow is needed. |
-| **Talk** | Decides who speaks and when, so only one person talks at a time. Also runs the radio: on or off, chatter or song. |
+| **Player** | Tracks where you stand, what you are looking at and whether you are mopping. Stops you at walls and machines, and at the raccoon while he sits in the Slush. |
+| **Floor** | Tracks every mess on the floor. Cleans where the mop passes, spreads the Slush, counts what is left, clears tiny missed bits and finds larger missed patches. |
+| **Raccoon** | Chooses where he goes and which prank he does. Reacts to being shooed and keeps to the limit on Raccoon Messes. Plans his first prank so that you see it. |
+| **Night** | Moves the story along: Old Grime, crash, Slush, lights out, ending. Decides when a hint is needed and what the arrow should point at. It only announces what happens next, and never changes the other parts itself. |
+| **Lessons** | Teaches the controls one at a time: which lesson to show, and when you have done it. |
+| **Captions** | Makes story captions take turns, so only one shows at a time. |
+| **Arrow** | Works out which side the thing you need is on, or that it is already in view. |
+| **Clicks** | Decides who gets a click (the raccoon, the light switch or the mop) and which label says so, together so they always agree. |
+| **Talk** (phase 5, not built yet) | Decides who speaks and when, so only one person talks at a time. Also runs the radio: on or off, chatter or song. |
+
+**Where they live.** Most parts are in `src/rules/`. The Arrow is
+`src/rules/pointing.js`. Clicks is `src/game/clicks.js`, because it joins the
+Raccoon and the light switch. `src/game/shift.js` runs a whole night: it steps
+each part in order and passes the Night's announcements on to the others. For
+example, when the Night announces "crash", it starts the Slush spreading, brings
+the raccoon out blue and shows the crash caption.
 
 **How the Floor works.** The floor is a grid of small squares, like graph paper.
 Each square records how much of each kind of mess is on it: Old Grime, Raccoon
@@ -82,7 +95,7 @@ movement or sound it needs.
 |---|---|
 | **Picture** | Draws the room, the floor, the mop and the raccoon in 3D. Handles the dark ending and his blinking eyes. |
 | **Sound** | Plays the machine hum, mopping, crash, mumbles and songs. |
-| **On-screen text** | Shows the title, captions, click labels, hints, arrow, pause screen and ending. |
+| **On-screen text** | Shows the title, captions, click labels, lessons, hints, arrow, pause screen and ending. What the words say during the night is decided in `src/game/screen-words.js`, so it can be tested. |
 
 ### Connecting parts
 

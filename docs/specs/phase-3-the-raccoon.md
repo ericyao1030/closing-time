@@ -47,7 +47,8 @@ He is either **hidden** or on a visit. While hidden, he is nowhere in the room.
   requirements. With these numbers the longest gap is about 28 seconds, checked against
   the real room. It assumes he finds something to do, which step 2 makes nearly certain.
 - **His first visit** is 20 seconds after the mop first cleans something, and it is a
-  prank, not a silly place. **(ours)** Phase 4 replaces this with the planned first prank.
+  prank, not a silly place. **(ours)** Phase 4 replaced this with the planned first prank
+  (`docs/specs/phase-4-a-full-night.md`, "The first prank").
 
 ## His three pranks
 
@@ -187,7 +188,8 @@ Looking up or down makes no difference, so you need not aim carefully.
   as before. The game judges this on the picture you were looking at when you clicked, before
   anything moves in the new frame.
 - **His shape turns lighter while a click would shoo him. (owner)** It is a stand-in for the
-  "Shoo" label that comes in phase 4.
+  "Shoo" label that comes in phase 4. Phase 4 replaced the lighter shade with the click
+  label "Click to shoo him".
 - **The space bar never shoos him.**
 - **Walking right into him shoos him too**, at 0.5 metres. **(owner accepted)** It saves
   walking through him, and helps players who have not found the click. It does not apply when
@@ -309,7 +311,7 @@ ones added. That is not weakening it.
 | Shoo angle, each side | 25 degrees | ours |
 | Walking into him | 0.5 metres | ours |
 | Time hidden | 8 to 15 seconds | ours |
-| First visit | 20 seconds after the first clean | ours |
+| First visit | 20 seconds after the first clean (phase 4 replaced it with the planned first prank) | ours |
 | Giveaway stare | 2 seconds | ours |
 | Pushing something over | 0.5 seconds | ours |
 | Longest sit | 10 seconds | owner |
