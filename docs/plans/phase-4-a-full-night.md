@@ -57,7 +57,7 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 3: his part in the story, pointing, mess dots, the Night
 - [x] Wave 4: his look, one frame, who gets the click
 - [x] Wave 5: running a whole shift
-- [ ] Wave 6: screen words, whole-night tests, all the drawing
+- [x] Wave 6: screen words, whole-night tests, all the drawing
 - [ ] Wave 7: game loop, docs
 - [ ] Wave 8: fixes from the trial run
 - [ ] Owner's checks passed

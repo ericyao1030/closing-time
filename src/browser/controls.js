@@ -5,6 +5,11 @@ export function canHoldPointer() {
   return 'requestPointerLock' in document.documentElement;
 }
 
+// Phones and most tablets have nothing but fingers.
+export function hasMouse() {
+  return window.matchMedia('(any-pointer: fine)').matches;
+}
+
 export function createControls(holder, heard) {
   const held = () => document.pointerLockElement === holder;
 

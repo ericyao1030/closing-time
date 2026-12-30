@@ -17,7 +17,7 @@
         margin: 0;
         overflow: hidden;
       }
-      #game, #screen, #broken {
+      #game, #words, #screen, #broken {
         position: fixed;
         inset: 0;
       }
@@ -35,6 +35,70 @@
       }
       #title { font-size: 2.5rem; margin: 0; }
       #prompt { font-size: 1.25rem; }
+      #controls {
+        margin-bottom: 1.25rem;
+        text-align: left;
+      }
+      #controls th { padding-right: 2rem; }
+      /* The ending sits below the middle and is not dimmed, so that nothing
+         covers his eyes. */
+      #screen.ending {
+        top: calc(50% + 2.5rem);
+        justify-content: flex-start;
+        background: none;
+        animation: fade-in 1s;
+      }
+      #screen.ending #prompt { margin: 0.75rem 0 0; }
+      @keyframes fade-in { from { opacity: 0; } }
+      #report-title { font-size: 1.75rem; margin: 0 0 0.5rem; }
+      #report-lines th { text-align: left; }
+      #report-lines td {
+        padding-left: 2rem;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      #controls th, #report-lines th { font-weight: normal; }
+      #words { pointer-events: none; }
+      #label, #line, #caption {
+        box-sizing: border-box;
+        max-width: 90vw;
+        min-height: 2.25rem;
+        padding: 0.4rem 0.8rem;
+        background: rgb(0 0 0 / 60%);
+        font-size: 1.125rem;
+        line-height: 1.3;
+        text-align: center;
+      }
+      /* Unseen but still taking up room, so that the line above an empty caption
+         stays where it is. */
+      #label:empty, #line:empty, #caption:empty { visibility: hidden; }
+      #label {
+        position: absolute;
+        top: calc(50% + 2rem);
+        left: 50%;
+        width: max-content;
+        transform: translateX(-50%);
+      }
+      /* One stack, so that a long caption pushes the line up, not under it. */
+      #low-words {
+        position: absolute;
+        inset: auto 0 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      /* Drawn pointing up, then turned. */
+      #arrow {
+        position: absolute;
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+      #arrow svg { display: block; }
+      #arrow[data-side="up"] { top: 1rem; left: calc(50% - 1.75rem); }
+      #arrow[data-side="down"] { bottom: 1rem; left: calc(50% - 1.75rem); transform: rotate(180deg); }
+      #arrow[data-side="left"] { left: 1rem; top: calc(50% - 1.75rem); transform: rotate(-90deg); }
+      #arrow[data-side="right"] { right: 1rem; top: calc(50% - 1.75rem); transform: rotate(90deg); }
       #look-box {
         padding: 1rem 1.5rem;
         background: #222;
@@ -95,9 +159,33 @@
   </head>
   <body>
     <div id="game"></div>
+    <div id="words" hidden>
+      <div id="arrow" hidden>
+        <!-- The dark edge keeps it clear over clean floor. -->
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2 L22 13 H16 V22 H8 V13 H2 Z" fill="#eee" stroke="rgb(0 0 0 / 60%)" stroke-width="2" />
+        </svg>
+      </div>
+      <div id="label"></div>
+      <div id="low-words">
+        <div id="line"></div>
+        <div id="caption"></div>
+      </div>
+    </div>
     <div id="screen">
       <h1 id="title">Closing Time</h1>
+      <div id="report" hidden>
+        <h2 id="report-title"></h2>
+        <table><tbody id="report-lines"></tbody></table>
+      </div>
       <p id="prompt">Loading...</p>
+      <table id="controls" hidden>
+        <tbody>
+          <tr><th scope="row">Walk</th><td>W A S D or arrow keys</td></tr>
+          <tr><th scope="row">Look</th><td>mouse or trackpad</td></tr>
+          <tr><th scope="row">Mop, shoo</th><td>click</td></tr>
+        </tbody>
+      </table>
       <div id="look-box" data-no-start hidden>
         <label for="look">Look speed</label>
         <!-- Some browsers keep form values over a reload; nothing should be kept. -->
