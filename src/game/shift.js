@@ -1,8 +1,10 @@
 // Runs a whole shift: every rule part in order, and what the Night announces
 // passed on to the others.
+import { things } from '../content/room.js';
 import { songs } from '../content/songs.js';
 import { tuning } from '../content/tuning.js';
 import { words } from '../content/words.js';
+import { chatterSaid, createChatter, stepChatter } from '../rules/chatter.js';
 import {
   createFloor, grimeLeft, hasSpread, messCount, planSlush, slushInReach, slushLeft, spreadSlush, startSlush,
 } from '../rules/floor.js';
@@ -10,6 +12,7 @@ import { createLessons, hasLearntMop, stepLessons } from '../rules/lessons.js';
 import {
   arrowWants, createNight, hintNow, stepNight, turnOffLights,
 } from '../rules/night.js';
+import { createNoticing, hasSaid, stepNoticing, toSay } from '../rules/noticing.js';
 import { createPlayer } from '../rules/player.js';
 import {
   crashDirection, createPointer, patchToPointAt, sideOf, sideOfEyes,
@@ -18,7 +21,7 @@ import {
   comeOutBlue, createRaccoon, isHidden, isPerched, isSeated, sendHome, strollToPerch,
 } from '../rules/raccoon.js';
 import {
-  breakSong, clickRadio, createRadio, isStatic, stepRadio, turnOffRadio,
+  bitStarted, breakSong, clickRadio, createRadio, cueBit, isStatic, nextBit, stepRadio, turnOffRadio,
 } from '../rules/radio.js';
 import { isInView, seesEyes } from '../rules/sight.js';
 import {
@@ -28,9 +31,10 @@ import { clickTarget } from './clicks.js';
 import { playFrame, playNight } from './frame.js';
 
 const nothing = { forward: 0, sideways: 0, turn: 0, tilt: 0, click: false, holdMop: false };
-const noOffers = { reaction: null, comments: [], bit: null };
+const notice = 'notice '; // then the thing's name, in lines.js
 
-export function createShift({ room, places, routes, lists, chance, lessonsDone }) {
+// Talk's chance is its own, or every line said would change what the raccoon does next.
+export function createShift({ room, places, routes, lists, chance, lessonsDone, lines = [], talkChance = null }) {
   const shift = {
     room, places,
     player: createPlayer(room),
@@ -40,6 +44,8 @@ export function createShift({ room, places, routes, lists, chance, lessonsDone }
     lessons: createLessons(lessonsDone),
     talk: createTalk(),
     radio: createRadio(songs),
+    noticing: createNoticing(things),
+    chatter: createChatter(lines, talkChance),
     pointer: createPointer(),
     hint: null, hintAhead: false, arrow: null,
   };
@@ -63,10 +69,30 @@ export function playShift(shift, seconds, asked) {
   spreadSlush(shift.floor, seconds);
   stepLessons(shift.lessons, lessonFacts(shift, before), seconds);
   if (stepRadio(shift.radio, seconds)) tune(shift.talk, words.radio.static);
-  stepTalk(shift.talk, noOffers, seconds);
+  stepNoticing(shift.noticing, { player: shift.player, machines: shift.room.machines, moment: shift.night.moment }, seconds);
+  chat(shift, seconds);
   const facts = factsNow(shift);
   for (const news of stepNight(shift.night, facts, seconds)) act[news](shift);
   point(shift, facts);
+}
+
+// In the dark there is nothing to offer: the radio is off, and he has nothing to remark on.
+function chat(shift, seconds) {
+  const { talk, chatter, radio, noticing } = shift;
+  const offers = { ...stepChatter(chatter, chatterFacts(shift), seconds), bit: nextBit(radio, chatter.book) };
+  for (const line of stepTalk(talk, offers, seconds)) {
+    chatterSaid(chatter, line);
+    if (line === offers.bit) bitStarted(radio, line);
+    if (line.when.startsWith(notice)) hasSaid(noticing, line.when.slice(notice.length));
+  }
+}
+
+function chatterFacts({ night, player, raccoon, radio, noticing, talk }) {
+  return {
+    moment: night.moment, player, raccoon,
+    station: radio.station, onFor: radio.onFor,
+    noticed: toSay(noticing), janitorQuietFor: talk.janitorQuietFor,
+  };
 }
 
 // Sets the hint and the arrow, which can be about different things: the crash
@@ -141,10 +167,11 @@ const act = {
     sendHome(raccoon, player);
     say(talk, words.captions.done);
   },
-  crash({ room, places, floor, raccoon, player, talk }) {
+  crash({ room, places, floor, raccoon, player, talk, radio }) {
     startSlush(floor);
     comeOutBlue(raccoon, places.slushFoot, places.slushSeat);
     interrupt(talk, words.crash[crashDirection(player, places.slushFoot, room.machines)]);
+    cueBit(radio, 'host after crash');
   },
   'he is blue'({ talk }) {
     say(talk, words.captions.blue);
@@ -152,8 +179,9 @@ const act = {
   'only his patch'({ raccoon, places }) {
     strollToPerch(raccoon, places.perch);
   },
-  lights({ floor, talk }) {
+  lights({ floor, talk, radio }) {
     say(talk, messCount(floor) > 0 ? words.captions.lightsOffMessy : words.captions.lightsOff);
+    cueBit(radio, 'host lights');
   },
   // Nothing in the arcade changes. Whoever draws the ending asks the Night.
   ended() {},
