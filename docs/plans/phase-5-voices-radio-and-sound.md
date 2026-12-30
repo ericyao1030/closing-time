@@ -58,7 +58,7 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 4: using the radio, credits
 - [x] Wave 5: chatter in the shift, playing sound, drawing the details, the page
 - [x] Wave 6: game loop, whole-night tests, docs
-- [ ] Wave 7: fixes from the trial run
+- [x] Wave 7: fixes from the trial run
 - [ ] Owner's checks passed
 - [ ] Milestone gate
 
@@ -1020,3 +1020,105 @@ After the owner's checks pass:
    - The owner has passed the seven checks above.
 4. These stay **not checked**: the songs on the public link, until after the merge and push. Edge and Firefox, until phase 7. A laptop about five years old, until phase 6.
 5. Tick the milestone and commit. Then use `superpowers:finishing-a-development-branch`. The owner decides when to merge, and only the owner pushes. Give the prompt for phase 6 from `docs/roadmap.md`, with the public link check above it.
+
+---
+
+## Trial results
+
+The builder's trial run for task 21. **Nobody listened to anything.** Sound was checked only by measuring it, and the player was a script, not a person.
+
+### Whole nights
+
+Eight full nights were played at normal speed, in real Chrome without a visible window. A pretend player walked, looked, mopped and clicked through the game's own input. Nothing was
+cleared or moved by script. In all but the speed check night it also went to look at the things to notice. Every caption was written down with its time and read.
+
+| Night | Length | Captions showing | Longest quiet |
+|---|---|---|---|
+| Station 1 | 5:39 | 39% of the time | 25 s |
+| Station 2 | 5:39 | 36% | 25 s |
+| Station 3 | 5:16 | 76% | 6 s |
+| Station 3, volume at zero, a player who stops to rest | 7:13 | 72% | 6 s |
+| Station 3, for the speed check | 6:08 | 72% | 6 s |
+| After the fixes, full volume: stations 1, 2 and 3 | 5:55, 5:58, 6:31 | 37%, 36%, 72% | 25, 25 and 6 s |
+
+- Every night reached its ending. There were no errors, two captions never overlapped, and the mumble always matched the caption.
+- Volume at zero gave exactly no sound all night, and all the captions still showed. The slider was dragged there with the mouse.
+- Songs stayed within 0.11 seconds of where the rules said they were. Both songs on each station played.
+- The browser dropped some song requests that it had started early. We did not find out why. No song failed, and every station played.
+
+### Speed
+
+With `?speed`, on station 3, for a whole night, with ten seconds of fast swings from 4 seconds after the crash. This was before the fixes below, which add almost no work.
+
+| Check | Limit | Whole night | First 10 s from the crash |
+|---|---|---|---|
+| On time (20 ms) | At least 95% | 99.9% | 99.8% |
+| Hitches (over 34 ms) | No more than 1% | 0.1% | 0.2% |
+| Longest rules | Never over 4 ms | 2.1 ms | 1.4 ms |
+
+- **Conditions:** Apple M2 Pro, plugged in, its real graphics chip, a window of 1512 x 982 and a picture of 2268 x 1473. Chrome had no visible window, and
+  another Chrome was open. The four frames over 34 ms, one of them just after the crash, came when the script took a screenshot.
+- **This is an early warning only, not a pass.** Without a visible window the frames follow a steady timer and not a real screen, so the on-time and hitch numbers may be kinder than on
+  the owner's screen. The time for the rules is more trustworthy.
+- In one later night, played beside two others and the full tests, one frame's rules took 7.5 ms. The busy computer is the likely reason, but that was not proved.
+
+### The packed game
+
+`npm run build`, then `npx vite preview`, played for about half a minute with a real mouse and keyboard from the script. The first song on stations 1 and 2 played, station 3's host spoke, coming back to station 1 carried
+on, the pause screen showed every credit, and the console was empty. A whole night was not played there.
+
+### Fixed
+
+1. **The claw machine's edges flickered.** Its back plate was as wide as its sides, so two faces lay in the same place. The plate is now narrower. Its glass also overlapped the bottom bar by a
+   centimetre, and was moved up. Screenshots before and after show it. (`src/browser/room-details.js`)
+2. **The mop drowned the voices and the music.** Now the voices are above it, and the songs are close to it. The hiss behind the swish is about a quarter as strong (`src/browser/sound.js`), songs went from 0.4 to 0.7, the
+   janitor from 0.5 to 0.7 and the host from 0.45 to 0.7 (`src/content/tuning.js`, which replaces those numbers in task 1). The song files did not change.
+3. **At full volume, loud moments could distort.** The review after the trial found this, and it came partly from fix 2. When you stand side-on to the radio, the browser adds a song's left and right together,
+   so its peaks went over 1 and were cut off. Now everything is turned down together to 0.4 of the slider (`headroom` in `src/content/tuning.js`, used in `src/browser/sound.js`), which keeps the balance.
+
+| Measured alone, in decibels weighted for the ear, volume at 70% | Before | After |
+|---|---|---|
+| Mop moving | -28 | -48 |
+| Mop on but still | -41 | -61 |
+| Janitor | -36 | -41 |
+| Host, near and across the room | -35 and -41 | -39 and -46 |
+| Songs, near the radio | -45 to -50 | -48 to -53 |
+
+**How 0.4 was chosen.** An earlier reading of 0.86 was wrong as a highest level, because it looked only four times a second. This time every sample of the four songs was read, and every spoken line was made many times over. These are at full volume, before
+`headroom`. Each total supposes that every part peaks at the same instant, in the same ear. 1 is where distortion starts.
+
+| Worst case | Peak | With 0.4 |
+|---|---|---|
+| Loudest song alone, side-on ("Chill lofi inspired") | 1.35 | 0.54 |
+| That song, the moving mop and the hum | 1.57 | 0.63 |
+| Janitor over that song, the moving mop and the hum | 1.39 | 0.56 |
+| Host, the moving mop and the hum | 1.35 | 0.54 |
+| The crash, a bleep and a paw over that song, the moving mop and the hum, at the worst place to stand | 2.46 | 0.98 |
+
+The crash decided it: at 0.6, about 9 in 100 crashes over a song would still have distorted at that spot. A recording of every sample from the game's own sound code, with the crash placed near each song's loudest moment and the slider at full, reached 0.59.
+
+**The cost:** everything is 8 decibels quieter than it would be without `headroom`, so a player may need to turn the computer up. The three nights after the fixes were played before this one was made.
+
+### For the owner to decide
+
+None of these was changed. The first eight are lines, timings or places from the spec. The last is about loudness, and only listening can settle it.
+
+1. **He repeats himself if you play long enough on station 3.** The host has 18 ordinary bits. In the slower night they ran out after about five and a half
+   minutes, and he started again. In that night captions were showing about 72% of the time, and he was never quiet for more than 6 seconds.
+2. **Most players may never hear the host sign off.** He waits for the janitor's last line and two seconds of quiet. In all three station 3 nights that went straight to the
+   switch, the lights were off before he could start. When the pretend player waited, he signed off 16 seconds after the Lights moment began.
+3. **"...Did anybody else hear that?" can come late.** It came 10 seconds after the crash in two nights, and 24 seconds after it in the other two, because he first finishes the bit
+   that the crash cut off.
+4. **An answer can lose its question.** "Is anybody out there?" "No." The raccoon is shooed: "Don't look at me like that." Then "No." again, on its own. This is
+   the agreed rule, but it reads oddly when the line cut off is the janitor's.
+5. **"Quiet tonight. ...Don't get used to it."** can be said with music playing. It was, on stations 1 and 2.
+6. **On station 3 some comments on things you notice are lost.** The host is often still talking when you walk away, and then the comment is dropped, as the spec says.
+7. **Shooing him a lot wears out four lines.** With 14 to 20 shoos a night, each was said two to four times. A real player will probably shoo him less.
+8. **Seen earlier:** the raised mop hides the cracker dish from 1.4 to 1.8 metres away. "This is lift music" is still said when station 1 is only static.
+9. **Is the still mop too quiet?** The spec says you can always hear that the mop is on. Held still, it is now 8 to 13 decibels below the songs, so music may hide it. Should it be louder when still?
+
+### Not checked
+
+- How anything sounds, and whether it is funny. Listen above all for the still mop under a song, because it is now quiet, for whether the songs are too loud, and for whether the whole game is now too quiet.
+- A person playing, a visible window, a real screen's timing, or the tougher `?speed=hard` run.
+- Safari, Firefox, Edge, another laptop and the public link.
