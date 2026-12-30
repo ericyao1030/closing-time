@@ -1,6 +1,6 @@
 import {
   BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  SphereGeometry, SRGBColorSpace,
+  PlaneGeometry, SphereGeometry, SRGBColorSpace,
 } from 'three';
 
 // The radio and the things to notice, as rough shapes.
@@ -238,9 +238,38 @@ function addClock(group, { glowing }) {
     addBox(group, [0.012, 0.028, 0.002], [Math.sin(angle) * 0.17, Math.cos(angle) * 0.17, 0.035], ink)
       .rotation.z = -angle;
   }
+  // Just off the face and behind both hands, so the hands pass over the numbers.
+  const numbers = new Mesh(
+    new PlaneGeometry(0.4, 0.4),
+    new MeshLambertMaterial({ map: numberPicture(), transparent: true }),
+  );
+  numbers.position.z = 0.0345;
+  group.add(numbers);
+  glowing.push(numbers);
   addHand(group, (2 + 47 / 60) / 12, 0.1, 0.022, 0.037, ink);
   addHand(group, 47 / 60, 0.165, 0.012, 0.04, ink);
   addDisc(group, 0.014, 0.004, [0, 0, 0.043], ink);
+}
+
+// Clear but for the digits. It covers the 0.4 m face, so 1280 dots make a metre.
+function numberPicture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#18161a';
+  pen.font = 'bold 60px sans-serif';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  for (let hour = 1; hour <= 12; hour += 1) {
+    const angle = hour * Math.PI / 6;
+    // 159 dots out: inside the tick marks, and past the tip of the hour hand.
+    pen.fillText(String(hour), 256 + Math.sin(angle) * 159, 256 - Math.cos(angle) * 159);
+  }
+
+  const picture = new CanvasTexture(canvas);
+  picture.colorSpace = SRGBColorSpace;
+  return picture;
 }
 
 // turn is the share of a full circle, clockwise from twelve.
