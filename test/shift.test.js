@@ -7,7 +7,7 @@ import { tuning } from '../src/content/tuning.js';
 import { words } from '../src/content/words.js';
 import { createShift, playShift, report } from '../src/game/shift.js';
 import { addMess, grimeLeft, messCount, slushLeft } from '../src/rules/floor.js';
-import { captionNow, clearCaptions, isSaying } from '../src/rules/captions.js';
+import { captionNow, clearTalk, isSaying } from '../src/rules/talk.js';
 import { currentLesson } from '../src/rules/lessons.js';
 import { isHidden, isPerched, startVisit } from '../src/rules/raccoon.js';
 import { createRoutes } from '../src/rules/routes.js';
@@ -82,7 +82,7 @@ test('the last grime sends him home', () => {
   assert.equal(grimeLeft(floor), 0);
   assert.equal(shift.night.moment, 'done');
   assert.equal(raccoon.doing, 'leaving');
-  assert.equal(captionNow(shift.captions), words.captions.done);
+  assert.equal(captionNow(shift.talk), words.captions.done);
   assert.equal(raccoon.shoos, 0);
 });
 
@@ -98,16 +98,16 @@ function justDone(pose = farLeft) {
 
 test('the crash comes four seconds later', () => {
   const shift = justDone();
-  const { floor, raccoon, captions, night } = shift;
+  const { floor, raccoon, talk, night } = shift;
   play(shift, 3.875);
   playShift(shift, 0.025, still);
   assert.ok(isHidden(raccoon));
   assert.deepEqual([night.moment, slushLeft(floor), raccoon.isBlue], ['done', 0, false]);
-  assert.equal(captionNow(captions), words.captions.done);
+  assert.equal(captionNow(talk), words.captions.done);
 
   playShift(shift, 0.1, still);
   assert.deepEqual([night.moment, raccoon.isBlue, raccoon.doing], ['crash', true, 'squeezing out']);
-  assert.ok(Object.values(words.crash).includes(captionNow(captions)));
+  assert.ok(Object.values(words.crash).includes(captionNow(talk)));
   playShift(shift, step, still);
   assert.ok(slushLeft(floor) > 0);
   play(shift, 6);
@@ -117,14 +117,14 @@ test('the crash comes four seconds later', () => {
 
 test('the crash waits for him to go', () => {
   const shift = newShift(farLeft);
-  const { raccoon, night, captions } = shift;
+  const { raccoon, night, talk } = shift;
   leaveOneSquare(shift);
   startVisit(raccoon, { trick: trot, place: { x: 4.5, y: 4.8, to: { x: 7.5, y: 4.8 } } }, shift);
   playUntil(shift, () => raccoon.doing === 'crossing' && raccoon.x > 6);
   playShift(shift, step, { ...still, holdMop: true });
   assert.deepEqual([night.moment, raccoon.doing], ['done', 'leaving']);
   // Without its caption, only he can hold up the crash.
-  clearCaptions(captions);
+  clearTalk(talk);
   let wait = 0;
   for (; !raccoon.isBlue; wait += step) {
     assert.equal(night.moment, 'done');
@@ -150,7 +150,7 @@ test('the crash says where it was', () => {
   for (const [where, pose] of Object.entries(poses)) {
     const shift = justDone(pose);
     playUntil(shift, isAt('crash'));
-    assert.equal(captionNow(shift.captions), words.crash[where]);
+    assert.equal(captionNow(shift.talk), words.crash[where]);
   }
 });
 
@@ -172,7 +172,7 @@ function playTo(shift, moment) {
 
 test('Raccoon Messes do not hold anything up', () => {
   const shift = newShift(farLeft);
-  const { floor, raccoon, captions } = shift;
+  const { floor, raccoon, talk } = shift;
   leaveOneSquare(shift);
   [1, 3, 5, 7, 9].forEach((x, i) => addMess(floor, { id: i + 1, kind: 'drink', x, y: 7.9 }));
   playShift(shift, step, { ...still, holdMop: true });
@@ -180,25 +180,25 @@ test('Raccoon Messes do not hold anything up', () => {
   assert.equal(messCount(floor), 5);
   playTo(shift, 'lights');
   assert.deepEqual([messCount(floor), slushLeft(floor), isPerched(raccoon)], [5, 0, true]);
-  assert.ok(isSaying(captions, words.captions.lightsOffMessy));
+  assert.ok(isSaying(talk, words.captions.lightsOffMessy));
 });
 
 test('with no mess left he is only going home', () => {
   const shift = justDone();
   playTo(shift, 'lights');
-  assert.ok(isSaying(shift.captions, words.captions.lightsOff));
-  assert.ok(!isSaying(shift.captions, words.captions.lightsOffMessy));
+  assert.ok(isSaying(shift.talk, words.captions.lightsOff));
+  assert.ok(!isSaying(shift.talk, words.captions.lightsOffMessy));
 });
 
 test('he is blue once you see him sitting there', () => {
   const beside = { x: places.slushSeat.x - 1.5, y: places.slushSeat.y };
   const shift = justDone({ ...beside, heading: -Math.PI / 2 });
-  const { captions, player } = shift;
+  const { talk, player } = shift;
   playTo(shift, 'slush');
-  assert.ok(!isSaying(captions, words.captions.blue));
+  assert.ok(!isSaying(talk, words.captions.blue));
   player.heading = Math.PI / 2;
   playShift(shift, step, still);
-  assert.ok(isSaying(captions, words.captions.blue));
+  assert.ok(isSaying(talk, words.captions.blue));
 });
 
 test('the switch too early', () => {
@@ -212,7 +212,7 @@ test('the switch too early', () => {
         playShift(shift, step, click);
         assert.equal(shift.night.moment, moment);
         assert.equal(shift.mop.on, on, `${moment}, mop ${on ? 'on' : 'off'}`);
-        const said = shift.captions.queue.filter((line) => line === tooEarly);
+        const said = [shift.talk.showing?.words, ...shift.talk.waiting].filter((line) => line === tooEarly);
         assert.equal(said.length, 1);
       }
     }
@@ -229,18 +229,18 @@ function readyForLightsOut() {
 test('the switch in time', () => {
   const shift = readyForLightsOut();
   shift.player.clickedOn = true;
-  assert.ok(captionNow(shift.captions));
+  assert.ok(captionNow(shift.talk));
   playShift(shift, step, { ...click, holdMop: true });
   assert.equal(shift.night.moment, 'dark');
   assert.deepEqual([shift.mop.on, shift.player.clickedOn], [false, false]);
-  assert.equal(captionNow(shift.captions), null);
+  assert.equal(captionNow(shift.talk), null);
 });
 
 test('the space bar never uses the switch', () => {
   const shift = readyForLightsOut();
   play(shift, 1, { ...still, holdMop: true });
   assert.deepEqual([shift.night.moment, shift.mop.on], ['lights', true]);
-  assert.ok(!isSaying(shift.captions, words.captions.tooEarly));
+  assert.ok(!isSaying(shift.talk, words.captions.tooEarly));
 });
 
 // The lights have just gone out.
@@ -261,13 +261,13 @@ test('an excited second click does nothing', () => {
     playShift(excited, step, click);
     assert.equal(excited.night.moment, patient.night.moment);
     assert.equal(excited.mop.on, false);
-    assert.equal(captionNow(excited.captions), null);
+    assert.equal(captionNow(excited.talk), null);
   }
   // He is in view from the switch, so two blinks are enough.
   assert.ok(Math.abs(frames * step - tuning.darkBlinksTake) < 0.1, `${frames * step} seconds`);
   playShift(excited, step, click);
   assert.deepEqual([excited.night.moment, excited.mop.on], ['ended', false]);
-  assert.equal(captionNow(excited.captions), null);
+  assert.equal(captionNow(excited.talk), null);
 });
 
 const everything = { forward: 1, sideways: 1, turn: 0.1, tilt: 0.05, click: true, holdMop: true };
@@ -418,11 +418,11 @@ test('the last patch is cleaned at once if the mop is on it', () => {
 });
 
 // Everything that can change. What he was given at the start, and his next act, cannot be copied.
-function snapshot({ player, floor, raccoon, night, lessons, captions, pointer, mop, hint, hintAhead, arrow }) {
+function snapshot({ player, floor, raccoon, night, lessons, talk, pointer, mop, hint, hintAhead, arrow }) {
   const him = Object.fromEntries(Object.entries(raccoon)
     .filter(([name, value]) => !['routes', 'lists'].includes(name) && typeof value !== 'function'));
   return globalThis.structuredClone({
-    player, floor, him, night, lessons, captions, pointer, mop, hint, hintAhead, arrow,
+    player, floor, him, night, lessons, talk, pointer, mop, hint, hintAhead, arrow,
   });
 }
 
@@ -438,7 +438,7 @@ test('a pause freezes everything', () => {
     'a caption': () => {
       const shift = justDone();
       play(shift, 2);
-      assert.equal(captionNow(shift.captions), words.captions.done);
+      assert.equal(captionNow(shift.talk), words.captions.done);
       return shift;
     },
     'his stroll': () => {

@@ -5,7 +5,7 @@ import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
 import { words } from '../src/content/words.js';
 import { screenWords } from '../src/game/screen-words.js';
-import { createCaptions, say } from '../src/rules/captions.js';
+import { createTalk, say } from '../src/rules/talk.js';
 import { createLessons } from '../src/rules/lessons.js';
 
 // By the door, facing away from the switch, with him nowhere and nothing to say.
@@ -17,7 +17,7 @@ function newShift(moment = 'mopping') {
     floor: { messesMade: 0, messesCleaned: 0 },
     night: { moment },
     lessons: createLessons(true),
-    captions: createCaptions(),
+    talk: createTalk(),
     hint: null, hintAhead: false, arrow: null,
   };
 }
@@ -76,7 +76,7 @@ test('each label has its words', () => {
 test('only the arrow shows in the dark', () => {
   const shift = newShift('dark');
   Object.assign(shift, { lessons: createLessons(), hint: 'switch', arrow: 'left' });
-  say(shift.captions, words.captions.done);
+  say(shift.talk, words.captions.done);
   assert.deepEqual(screenWords(shift), { caption: '', line: '', label: '', arrow: 'left', report: null });
   // Out of the dark, the same things all show.
   shift.night.moment = 'lights';
@@ -88,7 +88,7 @@ test('only the arrow shows in the dark', () => {
 test('the report comes at the ending', () => {
   const shift = newShift('ended');
   Object.assign(shift, { lessons: createLessons(), hint: 'switch', arrow: 'left' });
-  say(shift.captions, words.captions.done);
+  say(shift.talk, words.captions.done);
   Object.assign(shift.floor, { messesMade: 14, messesCleaned: 11 });
   shift.raccoon.shoos = 9;
   const { title, made, cleaned, shooed, worked } = words.ending;

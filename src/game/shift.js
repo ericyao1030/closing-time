@@ -3,9 +3,6 @@
 import { tuning } from '../content/tuning.js';
 import { words } from '../content/words.js';
 import {
-  clearCaptions, createCaptions, interrupt, isSaying, say, stepCaptions,
-} from '../rules/captions.js';
-import {
   createFloor, grimeLeft, hasSpread, messCount, planSlush, slushInReach, slushLeft, spreadSlush, startSlush,
 } from '../rules/floor.js';
 import { createLessons, hasLearntMop, stepLessons } from '../rules/lessons.js';
@@ -20,10 +17,14 @@ import {
   comeOutBlue, createRaccoon, isHidden, isPerched, isSeated, sendHome, strollToPerch,
 } from '../rules/raccoon.js';
 import { isInView, seesEyes } from '../rules/sight.js';
+import {
+  clearTalk, createTalk, interrupt, isSaying, say, stepTalk,
+} from '../rules/talk.js';
 import { clickTarget } from './clicks.js';
 import { playFrame, playNight } from './frame.js';
 
 const nothing = { forward: 0, sideways: 0, turn: 0, tilt: 0, click: false, holdMop: false };
+const noOffers = { reaction: null, comments: [], bit: null };
 
 export function createShift({ room, places, routes, lists, chance, lessonsDone }) {
   const shift = {
@@ -33,7 +34,7 @@ export function createShift({ room, places, routes, lists, chance, lessonsDone }
     raccoon: createRaccoon(routes, lists, chance),
     night: createNight(),
     lessons: createLessons(lessonsDone),
-    captions: createCaptions(),
+    talk: createTalk(),
     pointer: createPointer(),
     hint: null, hintAhead: false, arrow: null,
   };
@@ -53,7 +54,7 @@ export function playShift(shift, seconds, asked) {
   shift.mop = playNight(shift, seconds, wishes);
   spreadSlush(shift.floor, seconds);
   stepLessons(shift.lessons, lessonFacts(shift, before), seconds);
-  stepCaptions(shift.captions, seconds);
+  stepTalk(shift.talk, noOffers, seconds);
   const facts = factsNow(shift);
   for (const news of stepNight(shift.night, facts, seconds)) act[news](shift);
   point(shift, facts);
@@ -90,12 +91,12 @@ function spotOf({ places, pointer, floor, player, night }, target) {
   return patchToPointAt(pointer, floor, player, night.moment === 'mopping' ? 'grime' : 'slush');
 }
 
-function useSwitch({ night, player, captions }) {
+function useSwitch({ night, player, talk }) {
   const { tooEarly } = words.captions;
   if (turnOffLights(night)) {
     player.clickedOn = false;
-    clearCaptions(captions);
-  } else if (!isSaying(captions, tooEarly)) say(captions, tooEarly);
+    clearTalk(talk);
+  } else if (!isSaying(talk, tooEarly)) say(talk, tooEarly);
 }
 
 function isLightsOut({ moment }) {
@@ -110,23 +111,23 @@ function allowed(night, wishes) {
 
 // What happens when the Night announces something.
 const act = {
-  'all clean'({ raccoon, player, captions }) {
+  'all clean'({ raccoon, player, talk }) {
     sendHome(raccoon, player);
-    say(captions, words.captions.done);
+    say(talk, words.captions.done);
   },
-  crash({ room, places, floor, raccoon, player, captions }) {
+  crash({ room, places, floor, raccoon, player, talk }) {
     startSlush(floor);
     comeOutBlue(raccoon, places.slushFoot, places.slushSeat);
-    interrupt(captions, words.crash[crashDirection(player, places.slushFoot, room.machines)]);
+    interrupt(talk, words.crash[crashDirection(player, places.slushFoot, room.machines)]);
   },
-  'he is blue'({ captions }) {
-    say(captions, words.captions.blue);
+  'he is blue'({ talk }) {
+    say(talk, words.captions.blue);
   },
   'only his patch'({ raccoon, places }) {
     strollToPerch(raccoon, places.perch);
   },
-  lights({ floor, captions }) {
-    say(captions, messCount(floor) > 0 ? words.captions.lightsOffMessy : words.captions.lightsOff);
+  lights({ floor, talk }) {
+    say(talk, messCount(floor) > 0 ? words.captions.lightsOffMessy : words.captions.lightsOff);
   },
   // Nothing in the arcade changes. Whoever draws the ending asks the Night.
   ended() {},
@@ -147,13 +148,13 @@ function eyesAt({ x, y, height }) {
   return { x, y, height: height + tuning.raccoonEyeHeight };
 }
 
-function factsNow({ room, places, player, floor, raccoon, lessons, captions, mop }) {
+function factsNow({ room, places, player, floor, raccoon, lessons, talk, mop }) {
   return {
     mopOn: mop.on, hasLearntMop: hasLearntMop(lessons),
     grimeLeft: grimeLeft(floor), grimeWiped: floor.grimeWiped,
     slushLeft: slushLeft(floor), slushInReach: slushInReach(floor),
     slushWiped: floor.slushWiped, hasSpread: hasSpread(floor),
-    captionOver: !isSaying(captions, words.captions.done),
+    captionOver: !isSaying(talk, words.captions.done),
     isHidden: isHidden(raccoon), isSeated: isSeated(raccoon), isPerched: isPerched(raccoon),
     seesHim: isInView(player, raccoon, room.machines),
     seesCrash: isInView(player, places.slushFoot, room.machines),

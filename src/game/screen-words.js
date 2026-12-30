@@ -1,18 +1,18 @@
 // What every piece of text says now, so that the page only has to show it.
 import { words } from '../content/words.js';
-import { captionNow } from '../rules/captions.js';
+import { captionNow } from '../rules/talk.js';
 import { currentLesson } from '../rules/lessons.js';
 import { clickLabel } from './clicks.js';
 import { report } from './shift.js';
 
 export function screenWords(shift) {
-  const { night, captions, arrow } = shift;
+  const { night, talk, arrow } = shift;
   const none = { caption: '', line: '', label: '', arrow: null, report: null };
   if (night.moment === 'dark') return { ...none, arrow };
   if (night.moment === 'ended') return { ...none, report: endingReport(shift) };
   return {
     ...none,
-    caption: captionNow(captions) ?? '',
+    caption: captionNow(talk) ?? '',
     line: lineNow(shift),
     label: words.labels[clickLabel(shift)] ?? '',
     arrow,
