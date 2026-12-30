@@ -1,0 +1,116 @@
+// Every new line, one entry each, so adding a line changes nothing else. `when` says what brings it on.
+// A host bit is a list of captions, said in order, and `{ janitor }` is the janitor answering. The game
+// adds "Radio: " itself. `first` lines open their kind; the rest come in an order picked by chance.
+export const lines = [
+  { when: 'grumble', says: "I asked for Tuesday off. It's Tuesday.", first: true },
+  { when: 'grumble', says: 'This floor has layers. Like a cake. A bad cake.' },
+  { when: 'grumble', says: "Eight a.m. class. That's in... no. Don't do the maths." },
+  { when: 'grumble', says: "Energy drink number three. I can hear colours. They're tired." },
+  { when: 'grumble', says: "What is this? No. I don't want to know." },
+  { when: 'grumble', says: 'They put me on Saturday too. I found out from a sticky note.' },
+  { when: 'grumble', says: "My shoes don't lift off this bit. They peel." },
+  { when: 'grumble', says: "It's nice when it's empty. ...I mean boring. It's boring." },
+  { when: 'grumble', says: 'I have an essay due. On time management.' },
+  { when: 'grumble', says: 'Employee of the month is a photo of the old vacuum.' },
+  { when: 'grumble', says: 'Somebody ate nachos here. Somebody lost.' },
+  { when: 'grumble', says: "Four hours' sleep. Since Sunday." },
+  { when: 'grumble', says: 'I hate this place. That light just needs a tap on the left.' },
+  { when: 'grumble', says: "This mop's older than me. It's had more days off." },
+  { when: 'grumble', says: "Quiet tonight. ...Don't get used to it." },
+
+  { when: 'sees him', says: "Oh good. My coworker's here." },
+  { when: 'crosses', says: 'I just did that bit. You watched me do that bit.' },
+  { when: 'crosses', says: "Wipe your feet. We've talked about this." },
+  { when: 'crosses', says: 'Right across the middle. Of course.' },
+  { when: 'crosses', says: 'That was clean for nine seconds. A record.' },
+  { when: 'cup', says: 'You brought that from home?' },
+  { when: 'cup', says: 'Look me in the eye and... okay. You did.' },
+  { when: 'cup', says: "That's going in the report. There is no report." },
+  { when: 'cup', says: "Don't push it. Don't... and you pushed it." },
+  { when: 'sits', says: "You're on my bit." },
+  { when: 'sits', says: "I can wait. I'm paid by the hour. Barely." },
+  { when: 'sits', says: 'Is this your break? Did they give you a break?' },
+  { when: 'sits', says: "Fine. I'll mop around you. Everyone does." },
+  { when: 'shooed', says: 'Go on. Clock out.' },
+  { when: 'shooed', says: "Shift's over, mate. Not mine. Yours." },
+  { when: 'shooed', says: "Don't look at me like that." },
+  { when: 'shooed', says: 'Yes, I know. See you in thirty seconds.' },
+  { when: 'silly', says: 'How did you... never mind.' },
+  { when: 'silly', says: "That's not your station." },
+  { when: 'silly', says: "You're not on the rota. I checked." },
+
+  { when: 'station 1', says: "This is lift music. We don't have a lift." },
+  { when: 'station 2', says: 'Great. More beeping.' },
+  { when: 'station 3', says: "Oh no. He's cheerful." },
+
+  { when: 'host', says: ['Goooood evening, night owls! All... some of you!'], first: true },
+  { when: 'host', says: ['Line one is flashing!', "...No. That's the smoke alarm."] },
+  {
+    when: 'host',
+    says: ["Tonight's sponsor is Bev's Video Rental!", '...Bev? Are we still doing this, Bev?'],
+  },
+  { when: 'host', says: ["Caller, you're on the air!", '...Wow. Powerful silence.'] },
+  { when: 'host', says: ["Big hello to whoever's mopping right now! Just a hunch!"] },
+  { when: 'host', says: ['Is anybody out there?', { janitor: 'No.' }] },
+  { when: 'host', says: ["It's the middle of the night and I feel GREAT!", 'My doctor has questions.'] },
+  {
+    when: 'host',
+    says: [
+      "Quick poll! Who's having a good night?",
+      { janitor: "Don't." },
+      'One vote for "don\'t"! It\'s a landslide!',
+    ],
+  },
+  { when: 'host', says: ["Weather! It's dark. It's been dark since earlier.", 'Back to you, me!'] },
+  {
+    when: 'host',
+    says: [
+      "Visit Captain Ray's Roller Disco! Now with a floor!",
+      "...I'm being told it no longer has a floor.",
+    ],
+  },
+  {
+    when: 'host',
+    says: ['Traffic is clear on all roads!', "I can see the road from here. It's just the one."],
+  },
+  {
+    when: 'host',
+    says: ["What's the wildest thing you've seen tonight?", { janitor: "You wouldn't believe me." }],
+  },
+  {
+    when: 'host',
+    says: ['Competition time! First caller wins a mug!', '...Any caller wins a mug.', "It's my mug."],
+  },
+  { when: 'host', says: ["My producer says I'm doing great!", "I'm my producer."] },
+  {
+    when: 'host',
+    says: ['Remember to smile! People can hear it!', { janitor: "I'm not smiling." }, "That's better!"],
+  },
+  { when: 'host', says: ['Pet corner! Raccoons: are they up to something?', 'Experts say yes.'] },
+  {
+    when: 'host',
+    says: ['Give yourselves a pat on the back, night owls!', { janitor: 'My hands are full.' }],
+  },
+  {
+    when: 'host',
+    says: ["Dale's Fax Repair! If your fax is broken, fax us!", '...I see the problem, Dale.'],
+  },
+  { when: 'host after crash', says: ['...Did anybody else hear that?', 'No? Great! On with the show!'] },
+  {
+    when: 'host lights',
+    says: ["That's all from me, night owls! Drive safe!", "And mind that floor. It's wet."],
+  },
+
+  { when: 'notice dish', says: "That's not mine." },
+  {
+    when: 'notice feeding note',
+    says: '"Someone is feeding the raccoon. We all know who." ...We don\'t.',
+  },
+  { when: 'notice slush note', says: '"Keep animals AWAY from the slush :)" ...Weirdly specific.' },
+  { when: 'notice mop note', says: '"Mop like you mean it! :)" ...I don\'t.' },
+  { when: 'notice leaning machine', says: 'You have to lean left on this one. Not that I play it.' },
+  { when: 'notice coin machine', says: 'This one eats coins. Kick it twice. Low, on the side.' },
+  { when: 'notice claw machine', says: '...Huh.' },
+  { when: 'notice high scores', says: "R, A, C. All ten. Somebody's good." },
+  { when: 'notice clock', says: 'It was 2:47 when I got here.' },
+];
