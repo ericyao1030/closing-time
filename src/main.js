@@ -3,7 +3,7 @@ import { createFloorSurface, resizeFloorSurface, updateFloorSurface } from './br
 import { canDraw, createPicture, drawPicture, pictureSize, resizePicture } from './browser/picture.js';
 import { createRaccoonShape, drawRaccoon } from './browser/raccoon-shape.js';
 import { lookSlider, showBroken, showSessionText, showSpeed } from './browser/screen-text.js';
-import { room } from './content/room.js';
+import { places, room } from './content/room.js';
 import { sillyPlaces, tricks } from './content/tricks.js';
 import { createFloorPicture, fadeFloorPicture } from './game/floor-picture.js';
 import { frameSeconds, playFrame, playNight } from './game/frame.js';
@@ -82,7 +82,7 @@ function startGame() {
   const night = { player, floor, room, raccoon };
   const floorPicture = createFloorPicture(floor);
   const messPicture = createMessPicture(floor);
-  const picture = createPicture(holder, room, () => {
+  const picture = createPicture(holder, room, places, () => {
     stop();
     showBroken('Something broke. Reload the page to try again.', 'The browser lost the 3D drawing.');
   });

@@ -22,7 +22,7 @@ export function canDraw() {
   return Boolean(document.createElement('canvas').getContext('webgl2'));
 }
 
-export function createPicture(holder, room, onLost) {
+export function createPicture(holder, room, places, onLost) {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.domElement.style.display = 'block'; // inline would leave a strip below it
   renderer.domElement.addEventListener('webglcontextlost', () => onLost());
@@ -34,10 +34,22 @@ export function createPicture(holder, room, onLost) {
 
   const scene = new Scene();
   const mop = createMop();
-  scene.add(createShell(room), createDoor(room), createSign(room), ...createLights(room), mop.group);
-  for (const machine of room.machines) scene.add(...createMachine(machine));
+  const sign = createSign(room);
+  const lights = createLights(room);
+  const lightSwitch = createSwitch(places.lightSwitch);
+  const machines = room.machines.map(createMachine);
+  scene.add(createShell(room), createDoor(room), sign, ...lights, lightSwitch, ...machines.flat(), mop.group);
 
-  return { scene, camera, renderer, mop, chip: chipName(renderer.getContext()) };
+  // Whatever still shows with no light on it: the lights, and all that glows or
+  // is unlit. After its body, each machine has only such parts.
+  const glowing = [sign, ...lights, lightSwitch, ...machines.flatMap(([, ...rest]) => rest)];
+
+  return { scene, camera, renderer, mop, glowing, chip: chipName(renderer.getContext()) };
+}
+
+// The rest stays in place, black, so that it still hides what is behind it.
+export function lightRoom({ glowing }, isLit) {
+  for (const thing of glowing) thing.visible = isLit;
 }
 
 export function drawPicture(picture, player, mop) {
@@ -105,6 +117,15 @@ function createLights({ width, depth }) {
   const tube = box(1.4, tubeHeight, 0.2, new MeshBasicMaterial({ color: '#fff0d8' }));
   tube.position.set(width / 2, tuning.wallHeight - tubeHeight / 2, depth / 2);
   return [lamp, bounced, tube];
+}
+
+// A flat box on the side of the machine that faces the left wall. The glow lets
+// you find it in the dim.
+function createSwitch({ x, y, height }) {
+  const thickness = 0.04;
+  const mesh = box(thickness, 0.15, 0.15, new MeshLambertMaterial({ color: '#d8d2c2', emissive: '#4a463c' }));
+  mesh.position.set(x - thickness / 2, height, y);
+  return mesh;
 }
 
 function createMachine({ name, left, top, width, depth }) {
