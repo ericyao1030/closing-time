@@ -17,7 +17,13 @@ test('the words match the spec', () => {
       slush: { thisWay: "There's still Slush this way", ahead: "There's still Slush in front of you" },
       switch: { thisWay: 'The light switch is this way', ahead: 'The light switch is in front of you' },
     },
-    labels: { raccoon: 'Click to shoo him', switch: 'Turn off lights' },
+    labels: {
+      raccoon: 'Click to shoo him',
+      switch: 'Turn off lights',
+      radioOn: 'Turn on radio',
+      radioNext: 'Next station',
+      radioOff: 'Turn off radio',
+    },
     captions: {
       done: "Done. Actually done. I'm going home.",
       blue: "...You're blue.",
@@ -39,5 +45,15 @@ test('the words match the spec', () => {
       shooed: 'Times you shooed him',
       worked: 'Times it worked',
     },
+    radio: {
+      prefix: 'Radio: ',
+      tuning: {
+        1: '[Radio: slow, swaying music]',
+        2: '[Radio: bleepy game music]',
+        3: '[Radio: a man being very cheerful]',
+      },
+      static: '[Radio: just static]',
+    },
+    page: { volume: 'Volume', music: 'Music', noSound: "This browser can't play the sound." },
   });
 });
