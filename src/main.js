@@ -4,21 +4,26 @@ import {
   canDraw, createPicture, drawPicture, lightRoom, pictureSize, resizePicture,
 } from './browser/picture.js';
 import { createRaccoonShape, drawRaccoon, lightRaccoon } from './browser/raccoon-shape.js';
+import { createRoomDetails, drawDetails } from './browser/room-details.js';
 import {
-  lookSlider, showBroken, showScreenWords, showSessionText, showSpeed,
+  lookSlider, showBroken, showCredits, showNoSound, showScreenWords, showSessionText, showSpeed, volumeSlider,
 } from './browser/screen-text.js';
-import { places, room } from './content/room.js';
+import { brokenSongs, createSound, playSound } from './browser/sound.js';
+import { lines } from './content/lines.js';
+import { places, radioSpot, room, things } from './content/room.js';
+import { songs } from './content/songs.js';
 import { sillyPlaces, tricks } from './content/tricks.js';
 import { createFloorPicture, fadeFloorPicture, refillFloorPicture } from './game/floor-picture.js';
 import { frameSeconds } from './game/frame.js';
 import { createMessPicture, updateMessPicture } from './game/mess-picture.js';
 import { raccoonLook } from './game/raccoon-look.js';
-import { screenWords } from './game/screen-words.js';
+import { credits, screenWords } from './game/screen-words.js';
 import {
   broke, clicked, createSession, ended, isRunning, lookedAway, pointerGained, pointerLost,
   pointerRefused, sessionText,
 } from './game/session.js';
-import { createShift, playShift } from './game/shift.js';
+import { createShift, playShift, songBroke } from './game/shift.js';
+import { createSoundPlan, planSound } from './game/sound-plan.js';
 import {
   countFrame, createSpeedLog, dotsPerPixel, speedMode, speedText, startCounting,
 } from './game/speed.js';
@@ -54,6 +59,8 @@ function startGame() {
   const mode = speedMode(window.location.search);
   const log = createSpeedLog();
   let shift = null; // stays so if something breaks while it is being made
+  let sound; // not made before the first click, and null if the browser can't
+  let soundPlan = createSoundPlan(Math.random);
   let previous = null;
   let nextFrame = null;
   let readoutAt = 0;
@@ -64,7 +71,11 @@ function startGame() {
     move: (right, down) => movePointer(input, right, down),
     click() {
       const use = change(clicked);
-      if (use === 'ask') controls.askForPointer();
+      if (use === 'ask') {
+        controls.askForPointer();
+        // Browsers only allow sound that starts in a click.
+        if (sound === undefined) sound = makeSound();
+      }
       if (use === 'mop') clickMop(input);
     },
     gained() {
@@ -94,17 +105,31 @@ function startGame() {
   });
   const surface = createFloorSurface(room, floorPicture, messPicture, picture.camera);
   const raccoonShape = createRaccoonShape();
-  picture.scene.add(surface.mesh, raccoonShape.group);
+  const details = createRoomDetails(radioSpot, things);
+  picture.scene.add(surface.mesh, raccoonShape.group, details.group);
 
   resize();
   window.addEventListener('resize', resize);
   showReadout();
+  showCredits(credits(songs));
   showSessionText(sessionText(session));
 
   function newShift(lessonsDone) {
     return createShift({
       room, places, routes, lists: { tricks, sillyPlaces }, chance: Math.random, lessonsDone,
+      lines, talkChance: Math.random,
     });
+  }
+
+  // The night does not need sound, so it goes on without.
+  function makeSound() {
+    try {
+      return createSound(songs);
+    } catch (error) {
+      console.error('The browser could not make any sound.', error);
+      showNoSound();
+      return null;
+    }
   }
 
   // Every session change goes through here, so that play starts and stops in one
@@ -121,16 +146,21 @@ function startGame() {
       if (before === 'playing') showReadout();
       // Frames never stop at the ending, so a new night must not start a second run of them.
       if (!wasRunning && isRunning(session)) nextFrame = requestAnimationFrame(frame);
-      if (wasRunning && !isRunning(session)) window.cancelAnimationFrame(nextFrame);
+      if (wasRunning && !isRunning(session)) {
+        window.cancelAnimationFrame(nextFrame);
+        // No more frames will come to quieten it.
+        if (sound) playSound(sound, null, volumeSlider());
+      }
     }
     showSessionText(sessionText(session));
     if (shift) showWords();
     return answer;
   }
 
-  // The 3D scene is kept, because a second one each night would use up memory.
+  // The 3D scene and the sound are kept, because new ones each night would use up memory.
   function startAgain() {
     shift = newShift(true);
+    soundPlan = createSoundPlan(Math.random);
     refillFloorPicture(floorPicture, shift.floor);
     updateMessPicture(messPicture, shift.floor);
     updateFloorSurface(surface);
@@ -150,6 +180,7 @@ function startGame() {
     const rulesStart = performance.now();
     playShift(shift, seconds, wishes);
     const rulesTime = performance.now() - rulesStart;
+    if (sound) hear(seconds);
 
     if (session.state === 'playing' && shift.night.moment === 'ended') {
       change(ended);
@@ -174,15 +205,22 @@ function startGame() {
     nextFrame = requestAnimationFrame(frame);
   }
 
+  // Once a frame only, or short sounds would play twice.
+  function hear(seconds) {
+    for (const file of brokenSongs(sound)) songBroke(shift, file);
+    playSound(sound, planSound(soundPlan, shift, seconds), volumeSlider());
+  }
+
   // Every picture places him first, even the one before play starts, or he would
   // show up in a corner of the room before he has come out.
   function draw() {
-    const { raccoon, player, floor, night, mop } = shift;
+    const { raccoon, player, floor, night, mop, radio, noticing } = shift;
     const isLit = night.moment !== 'dark' && night.moment !== 'ended';
     lightFloor(surface, isLit);
     lightRaccoon(raccoonShape, isLit);
     lightRoom(picture, isLit);
     drawRaccoon(raccoonShape, raccoonLook(raccoon, player, floor, eyesOpen(night)));
+    drawDetails(details, { station: radio.station, crackers: noticing.crackers, isLit });
     drawPicture(picture, player, mop);
   }
 
