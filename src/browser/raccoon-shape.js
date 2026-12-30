@@ -8,8 +8,10 @@ import {
 const mostItems = 6; // one for each of the five messes, and the one he is busy with
 const bobLength = 0.5; // metres he moves for each bob
 const bobHeight = 0.03;
-const fur = { usual: '#6b6055', lighter: '#d9cbb8' };
-const furGlow = { usual: '#000000', lighter: '#4a443c' };
+const fur = { usual: '#6b6055', blue: '#3565c8' };
+// Unlit, so that no lamp or glow can show what it covers. Covering him with it,
+// not hiding him, keeps his eyes from showing through the back of his head.
+const unseen = new MeshBasicMaterial({ color: '#000000' });
 
 // Each size is width, height, length. Each place is the middle, as up and forward.
 const poses = {
@@ -31,8 +33,14 @@ const poses = {
 export function createRaccoonShape() {
   const raccoon = createRaccoon();
   const items = Array.from({ length: mostItems }, createItem);
-  const group = new Group().add(raccoon.group, ...items.map((item) => item.group));
-  return { group, raccoon, items };
+  const cups = new Group().add(...items.map((item) => item.group));
+  const group = new Group().add(raccoon.group, cups);
+  return { group, raccoon, cups, items };
+}
+
+export function lightRaccoon({ raccoon, cups }, isLit) {
+  for (const { mesh, lit } of raccoon.covered) mesh.material = isLit ? lit : unseen;
+  cups.visible = isLit;
 }
 
 export function drawRaccoon(shape, look) {
@@ -48,21 +56,23 @@ function createRaccoon() {
   // Always fully bright, so his stare shows in dark corners.
   const eyeMaterial = new MeshBasicMaterial({ color: '#fff6d0' });
   const eyeShape = new BoxGeometry(0.2, 0.26, 0.04); // shares of the head
-  // Close to the lamp the lighter fur is as bright as his eyes, so they need dark behind them.
+  // Close to the lamp his fur is bright too, so his eyes need dark behind them.
   const mask = new Mesh(new BoxGeometry(0.88, 0.42, 0.02), new MeshBasicMaterial({ color: '#241d18' }));
   mask.position.set(0, 0.1, -0.5);
   head.add(mask);
-  for (const side of [-1, 1]) {
+  const eyes = [-1, 1].map((side) => {
     const eye = new Mesh(eyeShape, eyeMaterial);
     eye.position.set(side * 0.24, 0.1, -0.5);
     head.add(eye);
-  }
+    return eye;
+  });
   const group = new Group().add(body, head);
-  return { group, body, head, material, last: null, distance: 0 };
+  const covered = [body, head, mask].map((mesh) => ({ mesh, lit: mesh.material }));
+  return { group, body, head, eyes, material, covered, last: null, distance: 0 };
 }
 
 function placeRaccoon(parts, look) {
-  const { group, body, head, material } = parts;
+  const { group, body, head, eyes, material } = parts;
   group.visible = Boolean(look);
   if (!look) {
     parts.last = null;
@@ -77,10 +87,11 @@ function placeRaccoon(parts, look) {
   group.rotation.y = -look.heading;
   placeBlock(body, poses[look.pose].body);
   placeBlock(head, poses[look.pose].head);
-  const shade = look.lighter ? 'lighter' : 'usual';
-  material.color.set(fur[shade]);
-  // Paler fur alone still looks dark far from the lamp.
-  material.emissive.set(furGlow[shade]);
+  material.color.set(look.blue ? fur.blue : fur.usual);
+  for (const eye of eyes) {
+    eye.scale.y = look.eyes; // closing from top and bottom leaves a thin line
+    eye.visible = look.eyes > 0;
+  }
 }
 
 function placeBlock(mesh, { size, up, forward }) {
