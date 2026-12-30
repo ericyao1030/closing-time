@@ -10,7 +10,8 @@ floors, being scheduled again. He says he hates the arcade, but he knows every
 machine and secretly likes the quiet. He calls the raccoon a pest, but talks to
 it like a coworker and leaves it snacks, which he denies.
 
-**Version one:** one room, one mop, one raccoon, one radio station.
+**Version one:** one room, one mop, one raccoon, one radio with
+three stations.
 Ask before adding anything beyond that. Put other ideas in `docs/ideas.md`.
 
 ## Code

@@ -243,9 +243,10 @@ Sound, the radio and most of the jokes belong to phase 5.
 
 **Depends on:** phase 4, because lines and sounds react to moments in the story.
 
-**Includes:** the janitor's lines, the radio host, the mumbled voices, the songs
-and their credits, and the machine hum, mopping and crash sounds. It adds the
-volume setting and the things to notice, drawn as rough shapes for now.
+**Includes:** the janitor's lines, a radio with three stations, its host, the
+mumbled voices, the songs and their credits, and the machine hum, mopping, crash
+and quiet raccoon sounds. It adds the volume setting and the things to notice,
+drawn as rough shapes for now.
 
 **Done when:**
 

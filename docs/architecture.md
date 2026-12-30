@@ -234,7 +234,5 @@ We compared three ways to build the game, and the owner chose the first.
 ## Left for the detailed design
 
 - The look of the room.
-- Which songs, and what style.
-- The odd little detail.
 - Tuning numbers. `docs/specs/phase-1-setup-and-mopping.md` sets the size of the
   floor squares and the first mopping numbers.

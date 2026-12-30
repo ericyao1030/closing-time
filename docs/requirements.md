@@ -125,12 +125,15 @@ shift on top of another job or classes, on energy drinks and no sleep.
 
 ## The radio
 
-- One station, with a lonely host who thinks nobody is listening. They ramble,
-  read adverts for businesses that have clearly closed and take calls from no
-  one. Sometimes a line is a little too close to your night.
+- Three stations. Two play music, and the third is a late-night talk show.
+- The talk show's host is relentlessly cheerful, but thinks nobody is listening,
+  and it slips. He rambles, reads adverts for businesses that have clearly
+  closed and takes calls from no one. Sometimes a line is a little too close to
+  your night.
 - The host mumbles with captions, and the janitor occasionally answers back.
-- Between chatter it plays two or three mellow late-night songs that are free to
-  use in a public game. The artists are credited on the pause screen.
+- The music stations play two songs each, in bossa nova, mellow lofi and old
+  video game styles. All are free to use in a public game, and the artists are
+  credited on the pause screen.
 - You can switch it on and off at any time.
 - Only one person speaks at a time. The janitor's reactions to the raccoon and
   the story win: the host breaks off and carries on afterwards. The janitor's
@@ -144,7 +147,8 @@ button to learn, nothing interrupts mopping, and all of it is optional.
 - A dish of crackers in the corner. "That's not mine."
 - A few of the manager's sticky notes.
 - One or two machines he knows too well.
-- One odd little detail that is never explained.
+- Three odd little details that are never explained: a claw machine, a high score
+  table and a clock.
 
 ## Where it runs
 
@@ -167,11 +171,11 @@ the bigger game will mostly be made of them.
 
 Version one should take a few days. Cut in this order:
 
-1. the odd little detail
+1. the odd little details
 2. his comments about the machines
 3. most of the sticky notes, keeping one or two
 4. the raccoon turning up in silly places
-5. the second and third songs, keeping one
+5. the second song on each music station
 
 Never cut: beginner-friendly controls taught on screen, a satisfying clean
 streak, the three pranks and shooing, the full ending, and the captions. The
@@ -187,8 +191,6 @@ ideas are in `docs/ideas.md`, except phones and tablets.
 
 - **The look.** It is a dark, late-night 3D room, more realistic than cartoonish
   and not too shiny, with a small, cute raccoon. The exact look is not agreed.
-- **Which songs, and what style.**
-- **What the odd detail is.**
 - **Where the game is hosted.**
 
 ## Done when
