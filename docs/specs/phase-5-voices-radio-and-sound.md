@@ -448,25 +448,25 @@ After wave 7, stop and give the owner step-by-step instructions for the "Owner o
 
 The phase is finished when a whole night is funny with the sound on and with it off, and the owner is happy with it.
 
-- [ ] `npm test` passes every test with 100% coverage, and `npm run lint` finds no problems.
-- [ ] `npm run build` works, and the packed game opens in a browser with its songs.
-- [ ] Tests show that only one person speaks at a time and that the janitor's story lines are always said.
-- [ ] Every spoken line has a caption, and a test plays a full night without any sound.
-- [ ] The radio changes at any time before lights out, and pausing silences everything.
-- [ ] Every song is on the pause screen with its credit.
-- [ ] A test adds a line by adding one entry to a list.
-- [ ] The builder has played a night on each station, and reported the speed numbers.
+- [x] `npm test` passes every test with 100% coverage, and `npm run lint` finds no problems.
+- [x] `npm run build` works, and the packed game opens in a browser with its songs.
+- [x] Tests show that only one person speaks at a time and that the janitor's story lines are always said.
+- [x] Every spoken line has a caption, and a test plays a full night without any sound.
+- [x] The radio changes at any time before lights out, and pausing silences everything.
+- [x] Every song is on the pause screen with its credit.
+- [x] A test adds a line by adding one entry to a list.
+- [x] The builder has played a night on each station, and reported the speed numbers.
 
 **Owner only.** Report these as "not checked yet" until the owner has done them:
 
-- [ ] The lines are funny, and he does not talk too much.
-- [ ] The two voices sound right, and you can tell them apart.
-- [ ] You can see whether the mop is on, and hear it while it moves.
-- [ ] The songs suit the arcade and are not too loud.
-- [ ] You found the radio without being told where it is.
-- [ ] A full night works, and is still funny, with the sound off.
-- [ ] The normal speed check still passes on the owner's laptop.
-- [ ] It works in Chrome and Safari.
+- [x] The lines are funny, and he does not talk too much.
+- [x] The two voices sound right, and you can tell them apart.
+- [x] You can see whether the mop is on, and hear it while it moves.
+- [x] The songs suit the arcade and are not too loud.
+- [x] You found the radio without being told where it is.
+- [x] A full night works, and is still funny, with the sound off.
+- [x] The normal speed check still passes on the owner's laptop.
+- [x] It works in Chrome and Safari.
 - [ ] After the merge and push, the public link plays the songs.
 
 **Not checked in this phase:** Edge and Firefox, which wait for phase 7, and a laptop about five years old, which waits for phase 6.

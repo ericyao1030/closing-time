@@ -59,8 +59,8 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 5: chatter in the shift, playing sound, drawing the details, the page
 - [x] Wave 6: game loop, whole-night tests, docs
 - [x] Wave 7: fixes from the trial run
-- [ ] Owner's checks passed
-- [ ] Milestone gate
+- [x] Owner's checks passed
+- [x] Milestone gate
 
 ## Tasks and waves
 
@@ -1131,3 +1131,12 @@ The first eight are lines, timings or places from the spec, and were not changed
 - How anything sounds, and whether it is funny. Listen above all for the mop's new strokes, for whether the songs are too loud, and for whether the whole game is now too quiet.
 - A person playing, a visible window, a real screen's timing, or the tougher `?speed=hard` run.
 - Safari, Firefox, Edge, another laptop and the public link.
+
+## Milestone gate results
+
+- **Your checks:** you reported all of them as good. You did not send the speed numbers, so the only ones written down are the builder's, above.
+- **After your first listen:** the mop was remade, and is now silent when held still (your decision, which changes the spec). The clock was given the numbers 1 to 12, at your request.
+- **From a clean install:** 664 tests passed with 100% coverage, and lint and build passed.
+- **The packed game:** opened with `npx vite preview`, played its songs, went from title to ending and started again, with no console errors. The night was shortened by script, and nothing was listened to.
+- **Review of the whole phase:** nothing to fix before merging. One note: the worst peak in the table above is now about 0.996 where 1 distorts, so any louder mop, song or crash needs `headroom` checked again.
+- **Still not checked:** the songs on the public link, until after the merge and push. Edge and Firefox, until phase 7. A laptop about five years old, until phase 6.
