@@ -1,4 +1,5 @@
 import { tuning } from '../content/tuning.js';
+import { words } from '../content/words.js';
 
 const screen = document.getElementById('screen');
 const title = document.getElementById('title');
@@ -7,6 +8,10 @@ const controls = document.getElementById('controls');
 const lookBox = document.getElementById('look-box');
 const look = document.getElementById('look');
 const speed = document.getElementById('speed');
+const volumeBox = document.getElementById('volume-box');
+const volume = document.getElementById('volume');
+const noSound = document.getElementById('no-sound');
+const creditsBox = document.getElementById('credits');
 const wordsBox = document.getElementById('words');
 const caption = document.getElementById('caption');
 const line = document.getElementById('line');
@@ -20,6 +25,8 @@ let shownWords = null;
 
 look.min = tuning.slowestLook;
 look.max = tuning.fastestLook;
+volume.value = tuning.startVolume;
+volume.labels[0].textContent = words.page.volume;
 
 export function showSessionText(text) {
   title.textContent = text.title;
@@ -27,8 +34,12 @@ export function showSessionText(text) {
   screen.hidden = !text.prompt;
   lookBox.hidden = !text.slider;
   controls.hidden = !text.slider;
+  creditsBox.hidden = !text.slider;
   // A hidden slider that kept the keyboard would let the arrow keys change it.
-  if (!text.slider) look.blur();
+  if (!text.slider) {
+    look.blur();
+    volume.blur();
+  }
 }
 
 // Takes what screenWords gives. The report shows whether or not play goes on,
@@ -68,6 +79,34 @@ function reportRow([words, number]) {
 
 export function lookSlider() {
   return Number(look.value);
+}
+
+export function volumeSlider() {
+  return Number(volume.value);
+}
+
+export function showNoSound() {
+  noSound.textContent = words.page.noSound;
+  noSound.hidden = false;
+  volumeBox.hidden = true;
+}
+
+// Takes what credits gives.
+export function showCredits(credits) {
+  creditsBox.replaceChildren(
+    paragraph(words.page.music),
+    ...credits.flatMap(({ title, licence }) => [
+      paragraph(title),
+      ...licence.map((text) => paragraph(text, 'licence')),
+    ]),
+  );
+}
+
+function paragraph(text, kind = '') {
+  const element = document.createElement('p');
+  element.textContent = text;
+  element.className = kind;
+  return element;
 }
 
 // The page's own script draws the box, because it must work without this file.

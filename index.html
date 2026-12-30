@@ -100,10 +100,21 @@
       #arrow[data-side="left"] { left: 1rem; top: calc(50% - 1.75rem); transform: rotate(-90deg); }
       #arrow[data-side="right"] { right: 1rem; top: calc(50% - 1.75rem); transform: rotate(90deg); }
       #look-box {
+        display: flex;
+        gap: 2rem;
         padding: 1rem 1.5rem;
         background: #222;
         pointer-events: auto;
       }
+      #no-sound { margin: 0; }
+      #credits {
+        margin-top: 1rem;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        text-align: left;
+      }
+      #credits p { margin: 0; }
+      #credits .licence { padding-left: 1.5rem; }
       #speed {
         position: fixed;
         top: 0.5rem;
@@ -187,10 +198,19 @@
         </tbody>
       </table>
       <div id="look-box" data-no-start hidden>
-        <label for="look">Look speed</label>
-        <!-- Some browsers keep form values over a reload; nothing should be kept. -->
-        <input id="look" type="range" step="0.05" value="1" autocomplete="off" />
+        <div>
+          <label for="look">Look speed</label>
+          <!-- Some browsers keep form values over a reload; nothing should be kept. -->
+          <input id="look" type="range" step="0.05" value="1" autocomplete="off" />
+        </div>
+        <div id="volume-box">
+          <label for="volume"></label>
+          <input id="volume" type="range" min="0" max="1" step="0.05" autocomplete="off" />
+        </div>
+        <p id="no-sound" hidden></p>
       </div>
+      <!-- Outside the box, so that a click on a song still carries on. -->
+      <div id="credits" hidden></div>
     </div>
     <pre id="speed" hidden></pre>
     <script type="module" src="/src/main.js"></script>
