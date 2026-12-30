@@ -52,7 +52,8 @@ export function createSound(songs) {
     noise,
     pops: createNoise(context, 0.002),
     hum: createHum(context, main),
-    swish: createHiss(context, noise, 900, 2.5, createLevel(context, main.node)),
+    // It goes on nearly all night, so any louder than this it would drown the voices.
+    swish: createHiss(context, noise, 900, 0.6, createLevel(context, main.node)),
     static: createHiss(context, noise, 1800, 1, createPlace(context, main)),
     songs: songs.map(({ file }) => createSong(context, main, file)),
     voice: null, // the mumble being said
@@ -68,7 +69,7 @@ export function playSound(sound, heard, volume) {
     return;
   }
   wake(sound);
-  glide(sound.main, volume);
+  glide(sound.main, volume * tuning.headroom);
   glide(sound.hum, heard.hum);
   glide(sound.swish, heard.swish);
   move(sound.static, heard.static);

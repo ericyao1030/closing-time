@@ -135,9 +135,10 @@ test('tuning numbers match the spec', () => {
     muffleAbove: 1300,
     hostRange: [450, 2600],
     loudness: {
-      hum: 0.12, bleep: 0.05, swishStill: 0.08, swishMoving: 0.35, song: 0.4, static: 0.12, crackle: 0.03,
-      janitor: 0.5, host: 0.45, crash: 0.9, dial: 0.3, paw: 0.15, cup: 0.3, squeak: 0.25, clunk: 0.7,
+      hum: 0.12, bleep: 0.05, swishStill: 0.08, swishMoving: 0.35, song: 0.7, static: 0.12, crackle: 0.03,
+      janitor: 0.7, host: 0.7, crash: 0.9, dial: 0.3, paw: 0.15, cup: 0.3, squeak: 0.25, clunk: 0.7,
     },
+    headroom: 0.4,
     songsWhileSpeaking: 0.4,
     radioQuietest: 0.5,
     soundNear: 3,
