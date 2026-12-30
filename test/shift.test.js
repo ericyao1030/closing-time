@@ -1,12 +1,14 @@
 // A whole shift, from grime to lights out, played without a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { places, room } from '../src/content/room.js';
+import { places, radioSpot, room } from '../src/content/room.js';
 import { sillyPlaces, tricks } from '../src/content/tricks.js';
 import { tuning } from '../src/content/tuning.js';
 import { words } from '../src/content/words.js';
-import { createShift, playShift, report } from '../src/game/shift.js';
+import { clickLabel } from '../src/game/clicks.js';
+import { createShift, playShift, report, songBroke } from '../src/game/shift.js';
 import { addMess, grimeLeft, messCount, slushLeft } from '../src/rules/floor.js';
+import { songNow } from '../src/rules/radio.js';
 import { captionNow, clearTalk, isSaying } from '../src/rules/talk.js';
 import { currentLesson } from '../src/rules/lessons.js';
 import { isHidden, isPerched, startVisit } from '../src/rules/raccoon.js';
@@ -528,4 +530,78 @@ test('large and small steps tell the same story', () => {
   small.forEach(({ moment, time }, i) => {
     assert.ok(Math.abs(time - large[i].time) <= 0.1, `${moment}: ${time} and ${large[i].time}`);
   });
+});
+
+// Close enough to the radio, and looking straight at it.
+const atRadio = { x: 6.4, y: radioSpot.y, heading: -Math.PI / 2, tilt: Math.atan2(radioSpot.height - tuning.eyeHeight, 1.4) };
+
+function clickRadioFrom(shift) {
+  Object.assign(shift.player, atRadio);
+  playShift(shift, step, click);
+}
+
+test('it works in every moment until lights out', () => {
+  for (const moment of ['mopping', 'done', 'crash', 'slush', 'last patch', 'lights']) {
+    const shift = moment === 'mopping' ? newShift() : justDone();
+    playTo(shift, moment);
+    Object.assign(shift.player, atRadio);
+    assert.equal(clickLabel(shift), 'radioOn', moment);
+    playShift(shift, step, click);
+    assert.deepEqual([shift.radio.station, clickLabel(shift)], [1, 'radioNext'], moment);
+  }
+  const shift = inTheDark();
+  for (const moment of ['dark', 'ended']) {
+    playUntil(shift, isAt(moment));
+    Object.assign(shift.player, atRadio);
+    assert.equal(clickLabel(shift), null, moment);
+    playShift(shift, step, click);
+    assert.equal(shift.radio.station, 0, moment);
+  }
+});
+
+test('quick clicks leave one caption', () => {
+  const shift = newShift(atRadio);
+  for (let i = 0; i < 9; i += 1) playShift(shift, step, click);
+  assert.equal(shift.radio.station, 1);
+  assert.equal(captionNow(shift.talk), words.radio.tuning[1]);
+  assert.deepEqual([shift.talk.waiting, shift.talk.reaction], [[], null]);
+  play(shift, tuning.captionTime);
+  assert.equal(captionNow(shift.talk), null);
+});
+
+test('lights out turns it off', () => {
+  const shift = readyForLightsOut();
+  clickRadioFrom(shift);
+  assert.equal(shift.radio.station, 1);
+  Object.assign(shift.player, atSwitch);
+  playShift(shift, step, click);
+  assert.deepEqual([shift.night.moment, shift.radio.station], ['dark', 0]);
+  play(shift, 1);
+  assert.equal(captionNow(shift.talk), null);
+});
+
+test('a broken song brings static', () => {
+  const shift = newShift(atRadio);
+  playShift(shift, step, click);
+  songBroke(shift, songNow(shift.radio).file);
+  playShift(shift, step, still);
+  assert.equal(captionNow(shift.talk), words.radio.static);
+  // Coming back to the station, the click says so itself.
+  for (let i = 0; i < 4; i += 1) playShift(shift, step, click);
+  assert.equal(captionNow(shift.talk), words.radio.static);
+
+  leaveOneSquare(shift);
+  Object.assign(shift.player, farLeft);
+  playShift(shift, step, { ...still, holdMop: true });
+  playTo(shift, 'lights');
+  Object.assign(shift.player, atSwitch);
+  playShift(shift, step, click);
+  playUntil(shift, isAt('ended'));
+});
+
+test('a new night starts with the radio off', () => {
+  const last = newShift(atRadio);
+  playShift(last, step, click);
+  assert.equal(last.radio.station, 1);
+  assert.equal(newShift().radio.station, 0);
 });

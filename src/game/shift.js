@@ -1,5 +1,6 @@
 // Runs a whole shift: every rule part in order, and what the Night announces
 // passed on to the others.
+import { songs } from '../content/songs.js';
 import { tuning } from '../content/tuning.js';
 import { words } from '../content/words.js';
 import {
@@ -16,9 +17,12 @@ import {
 import {
   comeOutBlue, createRaccoon, isHidden, isPerched, isSeated, sendHome, strollToPerch,
 } from '../rules/raccoon.js';
+import {
+  breakSong, clickRadio, createRadio, isStatic, stepRadio, turnOffRadio,
+} from '../rules/radio.js';
 import { isInView, seesEyes } from '../rules/sight.js';
 import {
-  clearTalk, createTalk, interrupt, isSaying, say, stepTalk,
+  clearTalk, createTalk, interrupt, isSaying, say, stepTalk, tune,
 } from '../rules/talk.js';
 import { clickTarget } from './clicks.js';
 import { playFrame, playNight } from './frame.js';
@@ -35,6 +39,7 @@ export function createShift({ room, places, routes, lists, chance, lessonsDone }
     night: createNight(),
     lessons: createLessons(lessonsDone),
     talk: createTalk(),
+    radio: createRadio(songs),
     pointer: createPointer(),
     hint: null, hintAhead: false, arrow: null,
   };
@@ -47,13 +52,17 @@ export function createShift({ room, places, routes, lists, chance, lessonsDone }
 // Plays one frame of the whole night.
 export function playShift(shift, seconds, asked) {
   // Judged on the picture you clicked on, before anything moves.
-  const isForSwitch = asked.click && !isLightsOut(shift.night) && clickTarget(shift) === 'switch';
-  if (isForSwitch) useSwitch(shift);
-  const wishes = allowed(shift.night, isForSwitch ? { ...asked, click: false } : asked);
+  const clicked = asked.click && !isLightsOut(shift.night) ? clickTarget(shift) : null;
+  if (clicked === 'switch') useSwitch(shift);
+  if (clicked === 'radio') useRadio(shift);
+  // A click used up here never reaches the mop.
+  const isUsed = clicked === 'switch' || clicked === 'radio';
+  const wishes = allowed(shift.night, isUsed ? { ...asked, click: false } : asked);
   const before = { ...shift.player };
   shift.mop = playNight(shift, seconds, wishes);
   spreadSlush(shift.floor, seconds);
   stepLessons(shift.lessons, lessonFacts(shift, before), seconds);
+  if (stepRadio(shift.radio, seconds)) tune(shift.talk, words.radio.static);
   stepTalk(shift.talk, noOffers, seconds);
   const facts = factsNow(shift);
   for (const news of stepNight(shift.night, facts, seconds)) act[news](shift);
@@ -91,12 +100,29 @@ function spotOf({ places, pointer, floor, player, night }, target) {
   return patchToPointAt(pointer, floor, player, night.moment === 'mopping' ? 'grime' : 'slush');
 }
 
-function useSwitch({ night, player, talk }) {
+function useSwitch({ night, player, talk, radio }) {
   const { tooEarly } = words.captions;
   if (turnOffLights(night)) {
     player.clickedOn = false;
     clearTalk(talk);
+    turnOffRadio(radio);
   } else if (!isSaying(talk, tooEarly)) say(talk, tooEarly);
+}
+
+function useRadio({ radio, talk }) {
+  clickRadio(radio);
+  tune(talk, tuningCaption(radio));
+}
+
+// Off has no caption.
+function tuningCaption(radio) {
+  if (isStatic(radio)) return words.radio.static;
+  return words.radio.tuning[radio.station] ?? null;
+}
+
+// The browser finds out that a song will not load, and only the rules know what that means.
+export function songBroke({ radio }, file) {
+  breakSong(radio, file);
 }
 
 function isLightsOut({ moment }) {
