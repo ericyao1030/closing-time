@@ -5,6 +5,17 @@ import { mumble } from '../game/mumble.js';
 const glideTime = 0.05; // seconds; a sudden change of volume clicks
 const fadedOut = 0.1; // seconds, after which a glide to nothing cannot be heard
 
+// A wet mop is a dull hiss that swells and brightens with each stroke, then sinks.
+const mopStroke = {
+  pace: 4, // strokes a second for each 1 of loudness, so a still mop only sloshes
+  // It goes on nearly all night, so any louder than this it would drown the voices.
+  loud: 0.52,
+  swell: 0.17, // up and down from `loud`; below `loud`, so you can always hear it
+  pitch: 600, // vibrations a second; everything above is dulled
+  slide: 500, // hundredths of a semitone, up and down from `pitch`
+  wetness: 6, // decibels; how much the sliding edge of the hiss stands out
+};
+
 // Each made-up short sound is a few parts. A part slides from one pitch to
 // another, and `noise` is a hiss around that pitch. `after` and `lasts` are seconds.
 const recipes = {
@@ -52,8 +63,7 @@ export function createSound(songs) {
     noise,
     pops: createNoise(context, 0.002),
     hum: createHum(context, main),
-    // It goes on nearly all night, so any louder than this it would drown the voices.
-    swish: createHiss(context, noise, 900, 0.6, createLevel(context, main.node)),
+    swish: createSwish(context, main, noise),
     static: createHiss(context, noise, 1800, 1, createPlace(context, main)),
     songs: songs.map(({ file }) => createSong(context, main, file)),
     voice: null, // the mumble being said
@@ -72,6 +82,7 @@ export function playSound(sound, heard, volume) {
   glide(sound.main, volume * tuning.headroom);
   glide(sound.hum, heard.hum);
   glide(sound.swish, heard.swish);
+  glide(sound.swish.pace, heard.swish * mopStroke.pace);
   move(sound.static, heard.static);
   for (const song of sound.songs) playSong(sound.context, song, heard.song);
   playSpeech(sound, heard.speech);
@@ -189,6 +200,22 @@ function createHiss(context, noise, pitch, loud, level) {
   source.connect(filter).connect(createLevel(context, level.node, loud).node);
   source.start();
   return level;
+}
+
+// One slow wave moves both the volume and the filter, so they keep in step.
+function createSwish(context, main, noise) {
+  const { loud, swell, pitch, slide, wetness } = mopStroke;
+  const level = createLevel(context, main.node);
+  const hiss = createLoop(context, noise);
+  const filter = createFilter(context, 'lowpass', pitch, wetness);
+  const stroke = createLevel(context, level.node, loud);
+  hiss.connect(filter).connect(stroke.node);
+  const wave = createTone(context, 'sine', 0);
+  wave.connect(createLevel(context, stroke.param, swell).node);
+  wave.connect(createLevel(context, filter.detune, slide).node);
+  hiss.start();
+  wave.start();
+  return { ...level, pace: { context, param: wave.frequency, target: 0 } };
 }
 
 function createSong(context, main, file) {

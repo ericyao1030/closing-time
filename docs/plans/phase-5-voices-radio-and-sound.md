@@ -1075,6 +1075,9 @@ on, the pause screen showed every credit, and the console was empty. A whole nig
    janitor from 0.5 to 0.7 and the host from 0.45 to 0.7 (`src/content/tuning.js`, which replaces those numbers in task 1). The song files did not change.
 3. **At full volume, loud moments could distort.** The review after the trial found this, and it came partly from fix 2. When you stand side-on to the radio, the browser adds a song's left and right together,
    so its peaks went over 1 and were cut off. Now everything is turned down together to 0.4 of the slider (`headroom` in `src/content/tuning.js`, used in `src/browser/sound.js`), which keeps the balance.
+4. **The mop sounded like static.** The owner heard this. It was the same steady hiss as the radio's, only lower. Now it is duller, and it swells and brightens in strokes: about 1.4 a second
+   at full speed, and one slow slosh every 3 seconds when still. (`mopStroke` in `src/browser/sound.js`) It is about 3 decibels quieter on average than the "After" numbers below, and its
+   swells are as loud as before. The radio's static did not change.
 
 | Measured alone, in decibels weighted for the ear, volume at 70% | Before | After |
 |---|---|---|
@@ -1115,7 +1118,7 @@ None of these was changed. The first eight are lines, timings or places from the
 6. **On station 3 some comments on things you notice are lost.** The host is often still talking when you walk away, and then the comment is dropped, as the spec says.
 7. **Shooing him a lot wears out four lines.** With 14 to 20 shoos a night, each was said two to four times. A real player will probably shoo him less.
 8. **Seen earlier:** the raised mop hides the cracker dish from 1.4 to 1.8 metres away. "This is lift music" is still said when station 1 is only static.
-9. **Is the still mop too quiet?** The spec says you can always hear that the mop is on. Held still, it is now 8 to 13 decibels below the songs, so music may hide it. Should it be louder when still?
+9. **Is the still mop too quiet?** The spec says you can always hear that the mop is on. Held still, it is now about 11 to 16 decibels below the songs on average, and 8 to 13 at the top of each stroke, so music may hide it. Should it be louder when still?
 
 ### Not checked
 
