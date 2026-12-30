@@ -252,7 +252,7 @@ drawn as rough shapes for now.
 
 - Only one person speaks at a time, and the janitor's important lines win.
 - Every joke has a caption, and a full night works with the sound off.
-- You can hear whether you are mopping.
+- You can see whether the mop is on, and hear it while it moves.
 - The radio switches on and off at any time, and pausing silences everything.
 - Every song is free to use in a public game and credited on the pause screen.
 - Adding a line means adding one entry to a list.

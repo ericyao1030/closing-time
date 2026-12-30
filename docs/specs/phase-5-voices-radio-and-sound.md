@@ -295,7 +295,7 @@ All are made in code. **(ours)** Nothing is downloaded and there are no licences
 | Sound | When |
 |---|---|
 | **Machine hum** | Always, low and quiet, with a faint far-off bleep every 10 to 30 seconds |
-| **Mopping** | A wet swish the whole time the mop is on: quiet when it is still, louder as it moves. You can always hear that it is on |
+| **Mopping** | Separate wet strokes while the mop is on and moving, louder as it moves faster. They start and stop with it. Held still, it is silent **(owner)** |
 | **Crash** | A clatter, then a gloopy splat |
 | **Radio dial** | A click and a scrap of static at each change |
 | **Paws** | A soft patter while he walks or runs |
@@ -461,7 +461,7 @@ The phase is finished when a whole night is funny with the sound on and with it 
 
 - [ ] The lines are funny, and he does not talk too much.
 - [ ] The two voices sound right, and you can tell them apart.
-- [ ] You can hear whether you are mopping, without looking.
+- [ ] You can see whether the mop is on, and hear it while it moves.
 - [ ] The songs suit the arcade and are not too loud.
 - [ ] You found the radio without being told where it is.
 - [ ] A full night works, and is still funny, with the sound off.

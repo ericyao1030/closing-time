@@ -309,13 +309,14 @@ hostRange: [450, 2600],    // vibrations a second
 
 // How loud each sound is, from 0 to 1.
 loudness: {
-  hum: 0.12, bleep: 0.05, swishStill: 0.08, swishMoving: 0.35, song: 0.4, static: 0.12, crackle: 0.03,
+  hum: 0.12, bleep: 0.05, swishMoving: 0.35, song: 0.4, static: 0.12, crackle: 0.03,
   janitor: 0.5, host: 0.45, crash: 0.9, dial: 0.3, paw: 0.15, cup: 0.3, squeak: 0.25, clunk: 0.7,
 },
 songsWhileSpeaking: 0.4,   // share
 radioQuietest: 0.5,        // share
 soundNear: 3,              // metres; full loudness within this
 swishFullSpeed: 2,         // metres a second; no louder above this
+swishSteadies: 0.05,       // seconds of the mop's movement that its speed is taken over
 shortestBleepWait: 10,     // seconds
 longestBleepWait: 30,      // seconds
 pawGap: 0.3,               // metres between pats
@@ -721,7 +722,7 @@ planSound(plan, shift, seconds)          // `heard`, in the shape above. Call it
 Pausing needs no rule here. No frame runs, and `main.js` passes `null` to the player (task 18).
 
 - **Hum:** steady. **Bleep:** a short sound after 10 to 30 seconds by chance, each time.
-- **Swish:** 0 with the mop off. On, it goes evenly from `swishStill` to `swishMoving` as the mop's speed goes from 0 to `swishFullSpeed`. A step of 0 seconds counts as still.
+- **Swish:** 0 with the mop off. On, it goes evenly from 0 to `swishMoving` as the mop's speed goes from 0 to `swishFullSpeed`. The speed is taken over the last `swishSteadies` seconds. A step of 0 seconds counts as still.
 - **Radio:** `song`, `static` and the host's `speech` come from `radioSpot`, and never drop below half for distance. Songs are at 40% while `speechNow` is not null.
 - **The janitor** is in the middle at full loudness.
 - **Short sounds,** by comparing with the last frame: `crash` as that moment starts, from `places.slushFoot`; `dial` when the station changes, except at lights out; `cup` when `litter` grows; `squeak` when `doing` becomes `'squeezing in'`; `clunk` as `dark` starts, in the middle.
@@ -732,7 +733,9 @@ Pausing needs no rule here. No frame runs, and `main.js` passes `null` to the pl
 |---|---|
 | `the machines always hum` | In every moment before `dark` |
 | `a bleep now and then` | Waits of 10 and 30 seconds for chances of 0 and just under 1 |
-| `the swish follows the mop` | Off 0, still 0.08, half speed halfway, full speed 0.35, faster no louder |
+| `the swish follows the mop` | Off 0, still 0, half speed halfway, full speed 0.35, faster no louder |
+| `a mop moved in tiny jerks does not stutter` | Moved in every other frame at 120 a second: the same loudness in each |
+| `the swish stops soon after the mop does` | Exactly 0 within 0.07 seconds, at 30, 60 and 120 frames a second |
 | `sound comes from where it is` | Ahead 0, 90 degrees left -1, right 1, and after two full spins the same |
 | `further off is quieter` | 1 and 3 metres full, 6 metres half, for the crash |
 | `the radio never drops below half` | From the far corner |
@@ -994,7 +997,7 @@ Run the wave gate. Then **stop**, and give the owner these checks as step-by-ste
 
 1. Play a night with the sound on. Did you find the radio without being told? Are the lines funny, and does he not talk too much?
 2. Listen to both voices. Do they sound right, and can you tell them apart?
-3. Look away from the mop. Can you hear whether you are mopping?
+3. Put the mop down and move it, then hold it still. Can you see that it is on, and hear it only while it moves?
 4. Try both music stations. Do the songs suit the arcade, and are they not too loud?
 5. Play a night with the volume at zero. Is it still funny?
 6. Open `?speed` and check that the numbers pass on your laptop.
@@ -1075,9 +1078,12 @@ on, the pause screen showed every credit, and the console was empty. A whole nig
    janitor from 0.5 to 0.7 and the host from 0.45 to 0.7 (`src/content/tuning.js`, which replaces those numbers in task 1). The song files did not change.
 3. **At full volume, loud moments could distort.** The review after the trial found this, and it came partly from fix 2. When you stand side-on to the radio, the browser adds a song's left and right together,
    so its peaks went over 1 and were cut off. Now everything is turned down together to 0.4 of the slider (`headroom` in `src/content/tuning.js`, used in `src/browser/sound.js`), which keeps the balance.
-4. **The mop sounded like static.** The owner heard this. It was the same steady hiss as the radio's, only lower. Now it is duller, and it swells and brightens in strokes: about 1.4 a second
-   at full speed, and one slow slosh every 3 seconds when still. (`mopStroke` in `src/browser/sound.js`) It is about 3 decibels quieter on average than the "After" numbers below, and its
-   swells are as loud as before. The radio's static did not change.
+4. **The mop sounded like static, then like wind.** The owner heard both. First it was the same steady hiss as the radio's, then a slow swelling one. Now it is separate strokes with silence between them,
+   about two a second. Each starts sharply and gets duller, with small drops in it and a squelch as the mop turns. (`mopStroke` in `src/browser/sound.js`) The radio's static did not change.
+5. **A still mop could be heard.** The owner decided that it must be silent, which replaces the spec's "you can always hear that it is on". So `swishStill` is gone. The mop's speed is now taken over the last 0.05 seconds
+   (`swishSteadies` in `src/content/tuning.js`), because a mouse does not report in every frame, and a steady swing would otherwise stutter. (`src/game/sound-plan.js`)
+
+The two mop rows below are from before fixes 4 and 5. Moving, it is now about as loud as it was after fix 4's first try, and still, it is silent.
 
 | Measured alone, in decibels weighted for the ear, volume at 70% | Before | After |
 |---|---|---|
@@ -1104,7 +1110,7 @@ The crash decided it: at 0.6, about 9 in 100 crashes over a song would still hav
 
 ### For the owner to decide
 
-None of these was changed. The first eight are lines, timings or places from the spec. The last is about loudness, and only listening can settle it.
+The first eight are lines, timings or places from the spec, and were not changed. The last is decided.
 
 1. **He repeats himself if you play long enough on station 3.** The host has 18 ordinary bits. In the slower night they ran out after about five and a half
    minutes, and he started again. In that night captions were showing about 72% of the time, and he was never quiet for more than 6 seconds.
@@ -1118,10 +1124,10 @@ None of these was changed. The first eight are lines, timings or places from the
 6. **On station 3 some comments on things you notice are lost.** The host is often still talking when you walk away, and then the comment is dropped, as the spec says.
 7. **Shooing him a lot wears out four lines.** With 14 to 20 shoos a night, each was said two to four times. A real player will probably shoo him less.
 8. **Seen earlier:** the raised mop hides the cracker dish from 1.4 to 1.8 metres away. "This is lift music" is still said when station 1 is only static.
-9. **Is the still mop too quiet?** The spec says you can always hear that the mop is on. Held still, it is now about 11 to 16 decibels below the songs on average, and 8 to 13 at the top of each stroke, so music may hide it. Should it be louder when still?
+9. **Is the still mop too quiet?** *Decided by the owner:* a mop that is down but not moving is silent. See fix 5.
 
 ### Not checked
 
-- How anything sounds, and whether it is funny. Listen above all for the still mop under a song, because it is now quiet, for whether the songs are too loud, and for whether the whole game is now too quiet.
+- How anything sounds, and whether it is funny. Listen above all for the mop's new strokes, for whether the songs are too loud, and for whether the whole game is now too quiet.
 - A person playing, a visible window, a real screen's timing, or the tougher `?speed=hard` run.
 - Safari, Firefox, Edge, another laptop and the public link.

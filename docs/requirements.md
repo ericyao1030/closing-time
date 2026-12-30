@@ -74,7 +74,7 @@ When a fancier feature and a simpler one compete, the simpler one wins.
 - Holding the space bar also mops. It never does anything else, and changes
   nothing if a click has already started the mop. The game teaches only the
   click.
-- Players can always see and hear whether they are mopping.
+- Players can always see whether the mop is on, and hear it while it moves.
 - The game teaches one control at a time, on screen, when it is needed.
 - The camera never moves fast or by itself.
 - Escape pauses the night and shows the mouse sensitivity, the volume and the

@@ -61,11 +61,41 @@ test('the swish follows the mop', () => {
   assert.equal(moved(0), 0);
   assert.equal(moved(0.2), 0, 'off, however it moves');
   shift.mop.on = true;
-  near(moved(0), 0.08);
-  near(moved(0.1), (0.08 + 0.35) / 2); // 1 metre a second
+  assert.equal(moved(0), 0, 'down but not moving');
+  near(moved(0.1), 0.35 / 2); // 1 metre a second
   near(moved(0.2), 0.35); // 2 metres a second
   near(moved(1), 0.35);
-  near(moved(0.5, 0), 0.08);
+  assert.equal(moved(0.5, 0), 0);
+});
+
+// A mouse does not report in every frame, most of all on a fast screen.
+test('a mop moved in tiny jerks does not stutter', () => {
+  const shift = smallShift();
+  shift.mop.on = true;
+  const plan = createSoundPlan(always(0.5));
+  const step = 1 / 120;
+  const heard = [];
+  for (let frame = 0; frame < 60; frame += 1) {
+    if (frame % 2 === 0) shift.mop.x += 2 * step; // 1 metre a second, in every other frame
+    heard.push(planSound(plan, shift, step).swish);
+  }
+  for (const swish of heard.slice(6)) near(swish, 0.35 / 2);
+});
+
+test('the swish stops soon after the mop does', () => {
+  for (const step of [1 / 30, 1 / 60, 1 / 120]) {
+    const shift = smallShift();
+    shift.mop.on = true;
+    const plan = createSoundPlan(always(0.5));
+    for (let frame = 0; frame < 20; frame += 1) {
+      shift.mop.x += 2 * step;
+      planSound(plan, shift, step);
+    }
+    let stoppedFor = step;
+    while (planSound(plan, shift, step).swish > 0 && stoppedFor < 1) stoppedFor += step;
+    assert.ok(stoppedFor < 0.07, `${stoppedFor} seconds in steps of ${step}`);
+    assert.equal(planSound(plan, shift, step).swish, 0);
+  }
 });
 
 // The crash is the plainest sound that comes from a place.

@@ -5,15 +5,22 @@ import { mumble } from '../game/mumble.js';
 const glideTime = 0.05; // seconds; a sudden change of volume clicks
 const fadedOut = 0.1; // seconds, after which a glide to nothing cannot be heard
 
-// A wet mop is a dull hiss that swells and brightens with each stroke, then sinks.
+// A wet mop goes in separate strokes. Each is a rub that starts sharply and gets
+// duller as it dies, with drops in it, a squelch as the mop turns, then a gap.
+// A smooth hiss that swells and sinks sounds like wind.
 const mopStroke = {
-  pace: 4, // strokes a second for each 1 of loudness, so a still mop only sloshes
-  // It goes on nearly all night, so any louder than this it would drown the voices.
-  loud: 0.52,
-  swell: 0.17, // up and down from `loud`; below `loud`, so you can always hear it
-  pitch: 600, // vibrations a second; everything above is dulled
-  slide: 500, // hundredths of a semitone, up and down from `pitch`
-  wetness: 6, // decibels; how much the sliding edge of the hiss stands out
+  every: [0.52, 0.44, 0.57, 0.48, 0.41, 0.55], // seconds; uneven, so it is no machine
+  rubs: 0.7, // share of the stroke; the rest is the gap
+  attack: 0.03, // seconds
+  from: 950, // vibrations a second; the rub slides down from here
+  to: 300,
+  grain: 0.7, // share; how rough the rub is
+  drops: 5, // in each stroke
+  dropLoud: 0.18,
+  squelch: 3, // bigger, lower drops at the turn
+  squelchLoud: 0.3,
+  // The loudest sample. Any more and a crash over a loud song could distort.
+  peak: 0.47,
 };
 
 // Each made-up short sound is a few parts. A part slides from one pitch to
@@ -63,7 +70,8 @@ export function createSound(songs) {
     noise,
     pops: createNoise(context, 0.002),
     hum: createHum(context, main),
-    swish: createSwish(context, main, noise),
+    strokes: createStrokes(context),
+    mopping: null, // the strokes being heard
     static: createHiss(context, noise, 1800, 1, createPlace(context, main)),
     songs: songs.map(({ file }) => createSong(context, main, file)),
     voice: null, // the mumble being said
@@ -81,8 +89,7 @@ export function playSound(sound, heard, volume) {
   wake(sound);
   glide(sound.main, volume * tuning.headroom);
   glide(sound.hum, heard.hum);
-  glide(sound.swish, heard.swish);
-  glide(sound.swish.pace, heard.swish * mopStroke.pace);
+  playSwish(sound, heard.swish);
   move(sound.static, heard.static);
   for (const song of sound.songs) playSong(sound.context, song, heard.song);
   playSpeech(sound, heard.speech);
@@ -202,20 +209,82 @@ function createHiss(context, noise, pitch, loud, level) {
   return level;
 }
 
-// One slow wave moves both the volume and the filter, so they keep in step.
-function createSwish(context, main, noise) {
-  const { loud, swell, pitch, slide, wetness } = mopStroke;
-  const level = createLevel(context, main.node);
-  const hiss = createLoop(context, noise);
-  const filter = createFilter(context, 'lowpass', pitch, wetness);
-  const stroke = createLevel(context, level.node, loud);
-  hiss.connect(filter).connect(stroke.node);
-  const wave = createTone(context, 'sine', 0);
-  wave.connect(createLevel(context, stroke.param, swell).node);
-  wave.connect(createLevel(context, filter.detune, slide).node);
-  hiss.start();
-  wave.start();
-  return { ...level, pace: { context, param: wave.frequency, target: 0 } };
+// A few strokes, to be played round and round. Made once, because it takes a moment.
+function createStrokes(context) {
+  const { every, peak } = mopStroke;
+  const rate = context.sampleRate;
+  const length = every.reduce((total, lasts) => total + lasts, 0);
+  const buffer = context.createBuffer(1, Math.ceil(length * rate), rate);
+  const samples = buffer.getChannelData(0);
+  let begins = 0;
+  for (const lasts of every) {
+    addStroke(samples, rate, begins, lasts);
+    begins += lasts;
+  }
+  const loudest = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  for (let i = 0; i < samples.length; i += 1) samples[i] *= peak / loudest;
+  return buffer;
+}
+
+function addStroke(samples, rate, begins, lasts) {
+  const { rubs, drops, dropLoud, squelch, squelchLoud } = mopStroke;
+  const rub = lasts * rubs;
+  addRub(samples, rate, begins, rub);
+  for (let i = 0; i < drops; i += 1) {
+    addDrop(samples, rate, begins + rub * Math.random(), 500 + 900 * Math.random(), 0.03, dropLoud);
+  }
+  for (let i = 0; i < squelch; i += 1) {
+    addDrop(samples, rate, begins + rub * (0.8 + 0.2 * Math.random()), 220 + 200 * Math.random(), 0.06, squelchLoud);
+  }
+}
+
+// Chance through a filter that slides down. The filter is worked out here because
+// the browser's own would have to be started again with every stroke.
+function addRub(samples, rate, begins, lasts) {
+  const { attack, from, to, grain } = mopStroke;
+  let low = 0;
+  let band = 0;
+  let rough = 1;
+  let roughNext = 1;
+  for (let i = 0; i < lasts * rate; i += 1) {
+    const share = i / (lasts * rate);
+    // Strands catch and slip on the floor about 90 times a second, never evenly.
+    if (Math.random() < 90 / rate) roughNext = 1 - grain * Math.random();
+    rough += (roughNext - rough) * 300 / rate;
+    const slide = 2 * Math.sin(Math.PI * from * (to / from) ** share / rate);
+    low += slide * band;
+    band += slide * (Math.random() * 2 - 1 - low - band);
+    const swell = Math.min(share * lasts / attack, 1) * (1 - share) ** 1.2;
+    samples[Math.floor(begins * rate) + i] += band * rough * swell;
+  }
+}
+
+// A bubble in water rings, and its pitch rises as it closes.
+function addDrop(samples, rate, begins, pitch, lasts, loud) {
+  let turn = 0;
+  for (let i = 0; i < lasts * rate; i += 1) {
+    const share = i / (lasts * rate);
+    turn += 2 * Math.PI * pitch * (1 + share) / rate;
+    samples[Math.floor(begins * rate) + i] += Math.sin(turn) * loud * Math.min(share * 10, 1) * (1 - share) ** 2;
+  }
+}
+
+// Each time the mop sets off, it starts on a fresh stroke, never in a gap.
+function playSwish(sound, loudness) {
+  const { context, main, strokes } = sound;
+  if (loudness > 0 && !sound.mopping) {
+    const level = createLevel(context, main.node);
+    const source = createLoop(context, strokes);
+    source.connect(level.node);
+    source.addEventListener('ended', () => level.node.disconnect());
+    source.start();
+    sound.mopping = { ...level, source };
+  }
+  if (!sound.mopping) return;
+  glide(sound.mopping, loudness);
+  if (loudness > 0) return;
+  sound.mopping.source.stop(context.currentTime + fadedOut);
+  sound.mopping = null;
 }
 
 function createSong(context, main, file) {

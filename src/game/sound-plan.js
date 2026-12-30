@@ -12,7 +12,7 @@ const moving = ['going', 'crossing', 'following', 'leaving', 'strolling'];
 
 export function createSoundPlan(chance) {
   return {
-    chance, bleepIn: bleepWait(chance), mop: null,
+    chance, bleepIn: bleepWait(chance), mop: null, swings: [],
     radio: { song: null, static: null }, // as last played with the lights on
     last: { moment: 'mopping', station: 0, litter: 0, doing: 'waiting' },
   };
@@ -125,11 +125,22 @@ function paws(last, { x, y, doing }) {
   return true;
 }
 
-function swishOf(plan, { x, y, on }, seconds) {
-  const last = plan.mop;
+function swishOf(plan, mop, seconds) {
+  const speed = mopSpeed(plan, mop, seconds);
+  return mop.on ? tuning.loudness.swishMoving * Math.min(speed / tuning.swishFullSpeed, 1) : 0;
+}
+
+// Taken over the last few frames, because a mouse does not report in every one.
+// From one frame alone, a steady swing would stutter.
+function mopSpeed(plan, { x, y }, seconds) {
+  const metres = plan.mop ? Math.hypot(x - plan.mop.x, y - plan.mop.y) : 0;
   plan.mop = { x, y };
-  if (!on) return 0;
-  const speed = last && seconds > 0 ? Math.hypot(x - last.x, y - last.y) / seconds : 0;
-  const { swishStill, swishMoving } = tuning.loudness;
-  return swishStill + (swishMoving - swishStill) * Math.min(speed / tuning.swishFullSpeed, 1);
+  // No time passes in the first frame after a pause, and the swing before it is over.
+  plan.swings = seconds > 0 ? [...plan.swings, { metres, seconds }] : [];
+  while (sum(plan.swings.slice(1), 'seconds') >= tuning.swishSteadies - hair) plan.swings.shift();
+  return seconds > 0 ? sum(plan.swings, 'metres') / sum(plan.swings, 'seconds') : 0;
+}
+
+function sum(swings, part) {
+  return swings.reduce((total, swing) => total + swing[part], 0);
 }

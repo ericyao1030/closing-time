@@ -138,7 +138,7 @@ export const tuning = Object.freeze({
   hostRange: Object.freeze([450, 2600]), // vibrations a second
   // How loud each sound is, from 0 to 1.
   loudness: Object.freeze({
-    hum: 0.12, bleep: 0.05, swishStill: 0.08, swishMoving: 0.35, song: 0.7, static: 0.12, crackle: 0.03,
+    hum: 0.12, bleep: 0.05, swishMoving: 0.35, song: 0.7, static: 0.12, crackle: 0.03,
     janitor: 0.7, host: 0.7, crash: 0.9, dial: 0.3, paw: 0.15, cup: 0.3, squeak: 0.25, clunk: 0.7,
   }),
   // Sounds add up, and past 1 they distort. This leaves room for the crash on top of a loud song.
@@ -147,6 +147,7 @@ export const tuning = Object.freeze({
   radioQuietest: 0.5, // share
   soundNear: 3, // metres; full loudness within this
   swishFullSpeed: 2, // metres a second; no louder above this
+  swishSteadies: 0.05, // seconds of the mop's movement that its speed is taken over
   shortestBleepWait: 10, // seconds
   longestBleepWait: 30, // seconds
   pawGap: 0.3, // metres between pats
