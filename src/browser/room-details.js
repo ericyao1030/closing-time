@@ -1,9 +1,10 @@
 import {
   BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  PlaneGeometry, SphereGeometry, SRGBColorSpace,
+  PlaneGeometry, SRGBColorSpace,
 } from 'three';
+import { glass } from '../content/machines.js';
 
-// The radio and the things to notice, as rough shapes.
+// The radio and the things to notice, fixed to the machines and the room.
 // In 3D, the room's y runs along z, and up is y. One unit is one metre.
 
 // Each thing is built with its back at zero and its front towards plus z, then
@@ -15,40 +16,38 @@ const right = Math.PI / 2;
 
 const builders = {
   'dish': { facing: front, build: addDish },
-  'feeding note': { facing: front, build: addNote },
+  'feeding note': { facing: front, build: addNote, isOnGlass: true, lowered: 0.08 }, // clear of the sign above
   'slush note': { facing: left, build: addNote },
-  'mop note': { facing: front, build: addNote },
-  'leaning machine': { facing: front, build: addWornPatch },
-  'coin machine': { facing: back, build: addSticker },
-  'claw machine': { facing: front, build: addClawMachine },
-  'high scores': { facing: back, build: addHighScores },
+  'mop note': { facing: front, build: addNote, isOnGlass: true, lowered: 0.08 },
+  'leaning machine': { facing: front, build: addWornPatch, isOnGlass: true },
+  'coin machine': { facing: back, build: addSticker, isOnGlass: true },
   'clock': { facing: left, build: addClock },
 };
+const drawnWithMachines = ['claw machine', 'high scores'];
 
-const dialColours = { off: '#8a6428', on: '#ffe29a' };
-const needlePlaces = [-0.075, -0.025, 0.025, 0.075]; // off, then the three stations
+const dialColours = { off: '#d8922c', on: '#ffe9ae' };
+const needlePlaces = [-0.105, -0.035, 0.035, 0.105]; // off, then the three stations
 
 export function createRoomDetails(radioSpot, things) {
   const group = new Group();
-  // Whatever would still show with no light on it.
-  const glowing = [];
-  const radio = createRadio(glowing);
+  const radio = createRadio();
   group.add(place(radio.group, radioSpot, right));
 
   const crackers = [];
   for (const thing of things) {
-    const { facing, build } = builders[thing.name];
+    if (drawnWithMachines.includes(thing.name)) continue;
+    const { facing, build, isOnGlass, lowered = 0 } = builders[thing.name];
     const shape = new Group();
-    build(shape, { glowing, crackers });
-    group.add(place(shape, thing, facing));
+    build(shape, crackers);
+    group.add(isOnGlass ? placeOnGlass(shape, thing, facing, lowered) : place(shape, thing, facing));
   }
 
   // Nothing drawn yet, so that the first drawing sets everything.
-  const shown = { station: null, crackers: null, isLit: null };
-  return { group, glowing, dialMaterial: radio.dialMaterial, needle: radio.needle, crackers, shown };
+  const shown = { station: null, crackers: null };
+  return { group, dialMaterial: radio.dialMaterial, needle: radio.needle, crackers, shown };
 }
 
-export function drawDetails({ glowing, dialMaterial, needle, crackers: onDish, shown }, { station, crackers, isLit }) {
+export function drawDetails({ dialMaterial, needle, crackers: onDish, shown }, { station, crackers }) {
   if (station !== shown.station) {
     dialMaterial.color.set(station === 0 ? dialColours.off : dialColours.on);
     needle.position.x = needlePlaces[station];
@@ -58,15 +57,22 @@ export function drawDetails({ glowing, dialMaterial, needle, crackers: onDish, s
     onDish.forEach((cracker, index) => { cracker.visible = index < crackers; });
     shown.crackers = crackers;
   }
-  if (isLit !== shown.isLit) {
-    for (const mesh of glowing) mesh.visible = isLit;
-    shown.isLit = isLit;
-  }
 }
 
 function place(shape, { x, y, height }, facing) {
   shape.position.set(x, height, y);
   shape.rotation.y = facing;
+  return shape;
+}
+
+// The rules keep these at the block's edge, but the screens are further back and lean.
+function placeOnGlass(shape, { x, y, height }, facing, lowered) {
+  const { low, high } = glass;
+  const slope = (high.back - low.back) / (high.height - low.height);
+  const drawnAt = height - lowered;
+  const behind = low.back + (drawnAt - low.height) * slope;
+  shape.position.set(x, drawnAt, y - Math.cos(facing) * behind);
+  shape.rotation.set(-Math.atan(slope), facing, 0, 'YXZ'); // turn first, so that it leans away from you
   return shape;
 }
 
@@ -91,21 +97,28 @@ function faintlyGlowing(color, emissive) {
   return new MeshLambertMaterial({ color, emissive });
 }
 
-function createRadio(glowing) {
+function createRadio() {
   const group = new Group();
-  const body = addBox(group, [0.36, 0.22, 0.12], [0, 0, 0.06], faintlyGlowing('#9a4a32', '#2a120c'));
-  addBox(group, [0.24, 0.07, 0.006], [0, -0.055, 0.123], new MeshLambertMaterial({ color: '#2b2622' }));
-  const aerial = addBox(group, [0.008, 0.22, 0.008], [0.14, 0.2, 0.05], faintlyGlowing('#c9ccd0', '#3a3c40'));
-  aerial.rotation.z = -0.4;
+  addBox(group, [0.36, 0.22, 0.12], [0, 0, 0.06], faintlyGlowing('#9a4a32', '#2a120c'));
+  addBox(group, [0.28, 0.065, 0.006], [0, -0.065, 0.123], new MeshLambertMaterial({ color: '#2b2622' }));
+  addBox(group, [0.008, 0.22, 0.008], [0.14, 0.2, 0.05], faintlyGlowing('#c9ccd0', '#3a3c40')).rotation.z = -0.4;
   // Kept, because in the dark the dial wears a black that the whole room shares.
   const dialMaterial = new MeshBasicMaterial({ color: dialColours.off });
-  const dial = addBox(group, [0.22, 0.075, 0.006], [0, 0.04, 0.123], dialMaterial);
-  const needle = addBox(group, [0.008, 0.07, 0.004], [needlePlaces[0], 0.04, 0.129], new MeshBasicMaterial({ color: '#b01818' }));
-  glowing.push(body, aerial, dial, needle);
+  addBox(group, [0.3, 0.1, 0.006], [0, 0.035, 0.123], dialMaterial);
+  const needle = addBox(group, [0.01, 0.095, 0.004], [needlePlaces[0], 0.035, 0.129], new MeshBasicMaterial({ color: '#b01818' }));
+  addShelf(group);
   return { group, dialMaterial, needle };
 }
 
-function addDish(group, { crackers }) {
+// The machine's side is narrower than the radio there, which would seem to float without a shelf.
+function addShelf(group) {
+  const wood = faintlyGlowing('#6b4c36', '#1a120c');
+  addBox(group, [0.4, 0.02, 0.15], [0, -0.12, 0.075], wood);
+  addBox(group, [0.05, 0.15, 0.015], [0, -0.205, 0.0075], wood);
+  addBox(group, [0.03, 0.18, 0.015], [0, -0.186, 0.065], wood).rotation.x = 0.8;
+}
+
+function addDish(group, crackers) {
   const dish = new Mesh(new CylinderGeometry(0.13, 0.11, 0.025, 24), new MeshLambertMaterial({ color: '#8fb4c4' }));
   dish.position.y = 0.0125;
   group.add(dish);
@@ -123,8 +136,9 @@ function addDish(group, { crackers }) {
   }
 }
 
-function addNote(group, { glowing }) {
-  glowing.push(addBox(group, [0.2, 0.2, 0.008], [0, 0, 0.004], faintlyGlowing('#f4e58a', '#3d3818')));
+function addNote(group) {
+  // Mostly its own light, or the coloured screens would turn it green.
+  addBox(group, [0.2, 0.2, 0.008], [0, 0, 0.004], faintlyGlowing('#4a4420', '#d8c04a'));
   const ink = new MeshLambertMaterial({ color: '#3a3428' });
   // Scribbles of uneven length. The words themselves are in the captions.
   [0.15, 0.13, 0.16, 0.09].forEach((width, line) => {
@@ -133,107 +147,23 @@ function addNote(group, { glowing }) {
 }
 
 // Where many hands have leaned, down to the bare metal.
-function addWornPatch(group, { glowing }) {
-  glowing.push(addBox(group, [0.22, 0.14, 0.006], [0, 0, 0.003], faintlyGlowing('#b9b3a4', '#24221e')));
+function addWornPatch(group) {
+  addBox(group, [0.22, 0.14, 0.006], [0, 0, 0.003], faintlyGlowing('#b9b3a4', '#24221e'));
   const scratch = new MeshLambertMaterial({ color: '#6f6a60' });
   for (const [x, y, width] of [[-0.03, 0.025, 0.11], [0.02, -0.01, 0.13], [-0.01, -0.04, 0.08]]) {
     addBox(group, [width, 0.008, 0.002], [x, y, 0.007], scratch).rotation.z = 0.15;
   }
 }
 
-function addSticker(group, { glowing }) {
-  glowing.push(
-    addDisc(group, 0.09, 0.006, [0, 0, 0.003], faintlyGlowing('#e8702a', '#4a1e06')),
-    addDisc(group, 0.04, 0.002, [0, 0, 0.007], faintlyGlowing('#f2e6c8', '#3a3628')),
-  );
-}
-
-// Narrow enough to stay clear of the screen beside it.
-function addClawMachine(group, { glowing }) {
-  const frame = new MeshLambertMaterial({ color: '#c03a5a' });
-  const depth = 0.16;
-  // Only as wide as the space between the sides. Flush with them, the two would flicker.
-  addBox(group, [0.4, 0.6, 0.01], [0, 0, 0.005], new MeshLambertMaterial({ color: '#1c2438' }));
-  addBox(group, [0.44, 0.08, depth], [0, -0.3, depth / 2], frame);
-  addBox(group, [0.44, 0.06, depth], [0, 0.3, depth / 2], frame);
-  for (const x of [-0.21, 0.21]) addBox(group, [0.02, 0.6, depth], [x, 0, depth / 2], frame);
-  glowing.push(
-    // A lit strip under the top, then the claw hanging from it.
-    addBox(group, [0.38, 0.015, 0.02], [0, 0.262, depth - 0.03], new MeshBasicMaterial({ color: '#fff0d8' })),
-    addBox(group, [0.008, 0.16, 0.008], [-0.08, 0.19, 0.07], faintlyGlowing('#c9ccd0', '#4a4c50')),
-  );
-  for (const side of [-1, 1]) {
-    const prong = addBox(group, [0.01, 0.07, 0.01], [-0.08 + side * 0.022, 0.085, 0.07], faintlyGlowing('#c9ccd0', '#4a4c50'));
-    prong.rotation.z = side * 0.5;
-    glowing.push(prong);
-  }
-
-  const ball = new SphereGeometry(0.045, 12, 8);
-  const toys = [
-    [-0.15, -0.22, 0.065, '#f2c230'], [-0.07, -0.23, 0.11, '#38b6c8'], [0.01, -0.22, 0.06, '#d858a8'],
-    [0.16, -0.22, 0.06, '#68c060'], [-0.13, -0.16, 0.06, '#e8702a'], [0.15, -0.15, 0.06, '#8a70e0'],
-    [-0.03, -0.18, 0.06, '#e04848'],
-  ];
-  for (const [x, y, z, colour] of toys) {
-    const toy = new Mesh(ball, faintlyGlowing(colour, '#181008'));
-    toy.position.set(x, y, z);
-    group.add(toy);
-    glowing.push(toy);
-  }
-  addJanitor(group, glowing, [0.075, -0.26, 0.11]);
-
-  // Last, so that it is seen through, and faint, so that the toys stay clear.
-  glowing.push(addBox(group, [0.4, 0.53, 0.004], [0, 0.005, depth - 0.002], new MeshBasicMaterial({
-    color: '#bfe4f0', transparent: true, opacity: 0.1, depthWrite: false,
-  })));
-}
-
-// Standing on the floor of the claw machine, mop in hand.
-function addJanitor(group, glowing, [x, y, z]) {
-  const overalls = faintlyGlowing('#3f7fd0', '#142840');
-  const skin = faintlyGlowing('#e8b890', '#3a2a1c');
-  const wood = faintlyGlowing('#c8924c', '#38260e');
-  const strands = faintlyGlowing('#e8e2d0', '#48463e');
-  glowing.push(
-    addBox(group, [0.018, 0.045, 0.02], [x - 0.012, y + 0.022, z], overalls),
-    addBox(group, [0.018, 0.045, 0.02], [x + 0.012, y + 0.022, z], overalls),
-    addBox(group, [0.05, 0.055, 0.03], [x, y + 0.07, z], overalls),
-    addBox(group, [0.035, 0.035, 0.03], [x, y + 0.115, z], skin),
-    addBox(group, [0.008, 0.16, 0.008], [x + 0.042, y + 0.08, z + 0.012], wood),
-    addBox(group, [0.045, 0.022, 0.025], [x + 0.042, y + 0.011, z + 0.012], strands),
-  );
-}
-
-function addHighScores(group, { glowing }) {
-  addBox(group, [0.48, 0.72, 0.012], [0, 0, 0.006], new MeshLambertMaterial({ color: '#16141c' }));
-  glowing.push(addBox(group, [0.44, 0.68, 0.002], [0, 0, 0.013], new MeshBasicMaterial({ map: scorePicture() })));
-}
-
-// Drawn once, because it never changes.
-function scorePicture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 400;
-  const pen = canvas.getContext('2d');
-  pen.fillStyle = '#05100a';
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.fillStyle = '#7dffa0';
-  pen.font = 'bold 40px monospace';
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  for (let row = 0; row < 10; row += 1) pen.fillText('RAC', canvas.width / 2, 20 + row * 40);
-
-  const picture = new CanvasTexture(canvas);
-  picture.colorSpace = SRGBColorSpace;
-  return picture;
+function addSticker(group) {
+  addDisc(group, 0.09, 0.006, [0, 0, 0.003], faintlyGlowing('#e8702a', '#4a1e06'));
+  addDisc(group, 0.04, 0.002, [0, 0, 0.007], faintlyGlowing('#f2e6c8', '#3a3628'));
 }
 
 // Stopped at 2:47.
-function addClock(group, { glowing }) {
-  glowing.push(
-    addDisc(group, 0.22, 0.03, [0, 0, 0.015], faintlyGlowing('#2c2a30', '#0c0b0e')),
-    addDisc(group, 0.2, 0.004, [0, 0, 0.032], faintlyGlowing('#ece6d6', '#4a463c')),
-  );
+function addClock(group) {
+  addDisc(group, 0.22, 0.03, [0, 0, 0.015], faintlyGlowing('#2c2a30', '#0c0b0e'));
+  addDisc(group, 0.2, 0.004, [0, 0, 0.032], faintlyGlowing('#ece6d6', '#4a463c'));
   const ink = new MeshLambertMaterial({ color: '#18161a' });
   for (let hour = 0; hour < 12; hour += 1) {
     const angle = hour * Math.PI / 6;
@@ -247,7 +177,6 @@ function addClock(group, { glowing }) {
   );
   numbers.position.z = 0.0345;
   group.add(numbers);
-  glowing.push(numbers);
   addHand(group, (2 + 47 / 60) / 12, 0.1, 0.022, 0.037, ink);
   addHand(group, 47 / 60, 0.165, 0.012, 0.04, ink);
   addDisc(group, 0.014, 0.004, [0, 0, 0.043], ink);
