@@ -116,6 +116,7 @@ function startGame(meshes) {
   picture.scene.add(surface.mesh, raccoonShape.group, details.group, machines.group);
 
   resize();
+  prepareDrawing();
   window.addEventListener('resize', resize);
   showReadout();
   showCredits(credits(songs), credits(models));
@@ -231,6 +232,18 @@ function startGame(meshes) {
     drawRaccoon(raccoonShape, stepMoves(moves, look.raccoon, seconds), look.items);
     drawDetails(details, { station: radio.station, crackers: noticing.crackers });
     drawPicture(picture, player, mop);
+  }
+
+  // The browser gets each kind of drawing ready the first time it is needed, and may freeze
+  // while it does. So he and the dark are drawn once behind the title, not first in play.
+  function prepareDrawing() {
+    raccoonShape.raccoon.group.visible = true;
+    for (const isLit of [true, false]) {
+      lightFloor(surface, isLit);
+      lightRoom(picture, isLit);
+      drawPicture(picture, shift.player, shift.mop);
+    }
+    draw(0); // hides him again and turns the lights on
   }
 
   function showWords() {

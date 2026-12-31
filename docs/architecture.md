@@ -157,6 +157,9 @@ them. The floor works out its own light, so it turns itself black.
   game, loads the models with `src/browser/models.js`, and only then starts it.
   A browser that cannot play fetches no model. A model that does not load stops
   the game with a message naming the file.
+  Before the first click it also draws him and the dark once, unseen behind the
+  title. A browser prepares each kind of drawing the first time it needs it,
+  which would otherwise freeze the game for about a fifth of a second.
 - **The game loop** passes time and wishes to the rules, then lets the picture,
   sound and text catch up. It also starts, pauses and restarts the night.
 - **Sound** is set up in the first click that starts the shift, because browsers
