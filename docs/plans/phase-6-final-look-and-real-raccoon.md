@@ -52,7 +52,7 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 3: his moves, drawing the machines, the floor's light
 - [x] Wave 4: drawing the raccoon, the things to notice
 - [x] Wave 5: the style of the words, whole-night tests, docs
-- [ ] Wave 6: matching by eye, the speed check and fixes
+- [x] Wave 6: matching by eye, the speed check and fixes
 - [ ] Owner's checks passed
 - [ ] Milestone gate
 
@@ -868,4 +868,85 @@ After the owner's checks 1 to 6 pass:
 
 ## Trial results
 
-Task 22 fills this in.
+**In short: the game looks like the pictures, whole nights play through without an error, and it runs smoothly on this Mac. Four
+problems a player would see were found and fixed. An older laptop, Safari and a real person's opinion are still to come.**
+
+### Looking and playing
+
+- **The look is very close to the pictures.** Three views were put beside them: the room from the door, the machines up close, and
+  the neon with the back wall. No colour, light or angle of the room had to change. The words, pranks, blue and dark pictures were
+  only compared by eye with pictures taken during the nights.
+- **Two whole nights were played in the development copy by a pretend player**, before the fixes below: a tidy one, then a
+  bystander's started from "Click to work it again". Both reached the ending with no page errors.
+- **The packed game was played once from title to ending**, with all the fixes in, by a pretend player that sees only what is drawn.
+  It took 439 seconds, had no page errors, and a second night started from the ending. Two earlier tries stopped in the Slush after
+  9 and 14 minutes: that player kept mopping where he was sitting instead of shooing him. The game was telling it where to go.
+
+| Moment | Funny? | Readable at a glance? | Could it scare? |
+|---|---|---|---|
+| Pushing a drink | Yes, the best one: he stares, his paw creeps, then he looks at the ceiling | Yes | No |
+| Pushing popcorn | Yes, he walks off with his back to you | Yes, but close up "Click to shoo him" covers the bucket | No |
+| Crossing the clean floor | Yes | Yes, orange prints follow him | No |
+| Sitting on your patch | Yes, he looks away, then slides his eyes back | Yes | No |
+| Silly sittings (top, door, corner) | Mildly | Yes, though the corner is dim | No |
+| Blue, then up on the cabinet | Yes | Yes, his mask and rings still show | No |
+| The dark ending | Yes: he blinks, glances at your report and looks unimpressed | Yes | Not to the builder. The owner decides |
+
+The tidy player shooed him before any prank was finished. The bystander's night had two drinks, one crossing and two patch sittings.
+The popcorn push and the corner were **not seen in a whole night**: they were set up on purpose in the real page.
+
+### Speed
+
+All in Chrome without a visible window, on an Apple M2 Pro, plugged in. The window was 1512 by 982. The limits are at least 95% on
+time, at most 1% late, and rules never over 4 milliseconds.
+
+| What was played | Dots drawn | On time | Late | Longest rules |
+|---|---|---|---|---|
+| A whole bystander night, 334 s | 2268 x 1473 | 100.0% | 0.0% | 1.7 ms |
+| Mopping towards the neon with him in view, 60 s | 2268 x 1473 | 100.0% | 0.0% | 0.9 ms |
+| The same, then the crash, 80 s | 2268 x 1473 | 99.9% | 0.1% | 0.9 ms |
+| `?speed=hard`, towards the neon | 4536 x 2946 | 100.0% | 0.0% | 0.9 ms |
+| `?speed=hard`, then the crash | 4536 x 2946 | 99.9% | 0.1% | 0.9 ms |
+| After all the fixes: first 55 s of a night | 2268 x 1473 | 100.0% | 0.0% | 1.2 ms |
+| After all the fixes: the same, `?speed=hard` | 4536 x 2946 | 99.9% | 0.0% | 1.1 ms |
+
+The first five rows were measured before the fixes. Nothing had to be cut from "If it runs slowly".
+The hop was changed once more after all of these, in its numbers only, and neither the speed nor the packed game was tried again.
+
+**Opening** the finished packed game at 10 megabits a second took 0.8 seconds, three times out of three. The very first try, on
+an earlier build, took 2.7. It sends 375,033 bytes before the first click, about 0.38 MB of the 1.5 MB allowed, without the songs.
+
+### Fixed
+
+1. **He hopped flat through the cabinets.** Now he climbs up and dives down, nose first. **Some of him still passes through:**
+
+   | Hop | Inside on average, before and now | Inside at most, before and now |
+   |---|---|---|
+   | Down the front | 28%, now 15% | 41%, now 34%, just after take-off |
+   | Down the end of a row | 31%, now 29% | 41%, now 49%, about halfway |
+   | Up to his cabinet | 32%, now 21% | 51%, now 47%, at take-off and over the top edge |
+
+   A first version kept him almost clear of the machine, but he came through your face if you stood close. So the limit is now your
+   face: standing still 0.25, 0.4 or 0.5 metres away, he comes no nearer than he did before the change, to within 2 centimetres.
+   Down the front that is 0.19, 0.33 and 0.43 metres. At a row's end, or as he climbs, he always did brush past someone right beside
+   the machine, and still does. If you shoo him and keep walking at him, he comes within 0.31 metres, where it was 0.47, because
+   you are nearer the machine by the time he dives.
+2. **The worn patch looked like a grey note, and the out-of-order sticker looked pink.** The patch is now a scratched oval and the
+   sticker is cream.
+3. **The game froze the first time he appeared and when the lights went out**, for about 0.16 and 0.22 seconds on a computer that
+   had never run it. Both are now drawn once behind the title, and took 17 milliseconds each. In that test the opening took about 0.4 seconds longer.
+4. **His drink looked brown, like the floor, in the middle of the room.** Both cups now glow a little, so the drink looks pink.
+
+### Looked at and left alone
+
+- **Walk round him as he looks back and he turns to his other shoulder once,** up to about 45 degrees in one picture. It looks natural.
+- **In the dark his eyes can be mostly hidden behind a machine from a few spots.** An arrow comes after 3 seconds and the night ends
+  after 15 anyway, so nobody gets stuck. Those few spots were not looked at one by one.
+- **Coming out from under a machine, his popcorn once hung in front of him** for about a tenth of a second.
+
+### Not checked
+
+- An older laptop, Safari, a visible or full-screen window, and the public link.
+- Sound by ear. All four songs start in the packed game, with the sound off.
+- The gap between his teeth and the popcorn was looked at but not measured.
+- Whether it is funny, lovable or scary to a real person, and how mopping feels in the hand.
