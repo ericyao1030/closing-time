@@ -3,6 +3,7 @@
 import { MathUtils } from 'three';
 import { eyePlaces, joints, lean, nose, poses, reach, soles } from '../content/raccoon-poses.js';
 import { tuning } from '../content/tuning.js';
+import { headingTo } from '../rules/sight.js';
 import { createSkeleton, poseSkeleton } from './raccoon-skeleton.js';
 
 const { clamp } = MathUtils;
@@ -42,6 +43,10 @@ const headAt = placeOf('head');
 const eyesUp = eyePlaces[0][1] - headAt[1];
 const eyesAhead = eyePlaces[0][2] - headAt[2];
 
+// 5 degrees to his right, 5 to his left, 10 to his right, and so on to half a turn.
+const smallTurns = Array.from({ length: 72 }, (_, i) => (
+  (i % 2 === 0 ? 1 : -1) * (Math.floor(i / 2) + 1) * 5 * Math.PI / 180));
+
 const straight = { turn: 0, nod: 0 };
 
 const nothing = {
@@ -52,9 +57,14 @@ const nothing = {
   steps: 0, // whole steps of all four legs
   isHoppingDown: false,
   heading: 0,
+  // How far round to his right you are as he watches you, on past half a turn if you go on
+  // that way. Otherwise, how far his body has still to turn. His head leads that way.
+  around: 0, wasWatching: false,
   paw: 0, // how far it is to the cup
   posture: null, // how he held himself
-  gaze: null, // where his pupils pointed, and his head would have if it could turn right round
+  // Where his head would point if it could turn right round and as fast as it liked, then
+  // how far round it really was, and where his pupils pointed.
+  head: null, headTurn: null, pupils: null,
 };
 
 export function createMoves() {
@@ -74,16 +84,25 @@ export function stepMoves(moves, look, seconds) {
   movePaw(moves, look, seconds);
   const part = partFlowed(moves, seconds);
   moves.posture = mix(moves.posture, postureFor(moves, look), part);
+  if (moves.wasWatching && moves.flowLeft === 0) turnUntilInSight(moves, look, seconds);
   const body = bodyFrom(moves, look);
-  moves.gaze = mix(moves.gaze, gazeFor(moves, look, body), part);
-  return withHead(body, moves.gaze);
+  const target = headFor(moves, look, body);
+  moves.head = mix(moves.head, target, part);
+  const head = headInTime(moves, moves.head, seconds);
+  moves.headTurn = head.turn;
+  // Until he has flowed into it, his pupils go where they will be once his head is there.
+  moves.pupils = mix(moves.pupils, pupilsFor(moves, look, body, part === 1 ? head : target), part);
+  return { ...withHead(body, head), pupils: moves.pupils };
 }
 
 // Counting metres, not seconds, stops his legs when he stops.
 function walk(moves, { x, y, move }) {
+  // He always sets off on the same foot. On some others, a leg would jump as he gets up.
+  if (moves.posture?.swing === 0) moves.steps = 0;
   const metres = moves.place ? Math.hypot(x - moves.place.x, y - moves.place.y) : 0;
   moves.strutted = move === 'strut' ? moves.strutted + metres : 0;
-  moves.steps += metres / (move === 'run' ? tuning.runStride : tuning.trotStride);
+  // As he stops, a last bit of a step on top of the flow into standing would be a jump.
+  if (stepsFor[move]) moves.steps += metres / (move === 'run' ? tuning.runStride : tuning.trotStride);
   moves.place = { x, y };
 }
 
@@ -99,13 +118,70 @@ function noticeChange(moves, { move, looking, height }) {
 
 const shortWay = (turn) => Math.atan2(Math.sin(turn), Math.cos(turn));
 
-function turnBody(moves, { heading, headTo }, seconds) {
-  const turned = shortWay(heading - moves.heading) * (1 - Math.exp(-seconds / tuning.bodyTurnTime));
+function turnBody(moves, look, seconds) {
+  const turn = shortWay(look.heading - moves.heading);
+  const isWatching = look.move === 'look back' || look.move === 'stare';
+  moves.around = isWatching ? aroundTo(moves, look, turn) : turn;
+  const toTurn = isWatching ? turnWatching(moves, look, turn) : turn;
+  moves.wasWatching = isWatching;
+  turnBy(moves, look, toTurn * (1 - Math.exp(-seconds / tuning.bodyTurnTime)));
+}
+
+function turnBy(moves, look, turned) {
   moves.heading += turned;
-  if (!moves.gaze || !headTo) return;
+  moves.around -= turned;
   // While he looks at something, his head keeps still as his body turns under it.
-  const { head: { turn, nod }, pupils } = moves.gaze;
-  moves.gaze = { head: { turn: turn + turned, nod }, pupils };
+  if (moves.head && look.headTo) moves.head = { ...moves.head, turn: moves.head.turn + turned };
+}
+
+// Counted on from the last picture, or it would jump a whole turn as you pass behind him.
+function aroundTo({ heading, around, wasWatching }, look, turn) {
+  const ahead = headAt[2] * tuning.raccoonScale;
+  const head = { x: look.x + Math.sin(heading) * ahead, y: look.y - Math.cos(heading) * ahead };
+  const last = wasWatching ? around : turn;
+  return last + shortWay(headingTo(head, look.headTo) - heading - last);
+}
+
+// How far he turns to face the way his look asks, going whichever way round keeps you in
+// sight. That may be the long way, or he would lose you behind him.
+function turnWatching({ around }, look, turn) {
+  const { headTurnLimit } = tuning;
+  const inSight = around - shortWay(around - turn);
+  // As you pass behind him, his look turns him after you, and asks for the other shoulder
+  // at once. He keeps to the one he has until the other is only a short turn away.
+  const fromLook = Math.abs(shortWay(headingTo(look, look.headTo) - look.heading));
+  const isTurnedAfterYou = fromLook > headTurnLimit - 1e-9;
+  if (!isTurnedAfterYou || Math.abs(inSight) <= headTurnLimit) return inSight;
+  return Math.sign(around) * Math.max(Math.abs(around) - headTurnLimit, 0);
+}
+
+// With you right on top of him his head goes round you as he turns, so there is no
+// telling how far he must turn but by trying, a little further each way in turn.
+function turnUntilInSight(moves, look, seconds) {
+  const { heading, around, head } = moves;
+  const turns = [0, ...smallTurns, 0]; // if none will do, he stays as he was
+  for (const turn of turns) {
+    Object.assign(moves, { heading, around, head });
+    turnBy(moves, look, turn);
+    moves.around = aroundTo(moves, look);
+    if (isInSight(moves, look, seconds)) return;
+  }
+}
+
+function isInSight(moves, look, seconds) {
+  const body = bodyFrom(moves, look);
+  const head = headInTime(moves, headFor(moves, look, body), seconds);
+  const wanted = pupilsTowards(moves.skeleton, body, head, look.eyesOn);
+  return Math.hypot(wanted.turn, wanted.nod) <= tuning.pupilLimit;
+}
+
+// As far round as his head can get by this picture.
+function headInTime({ headTurn }, { turn, nod }, seconds) {
+  const { headTurnLimit, headTurnSpeed } = tuning;
+  const reached = clamp(turn, -headTurnLimit, headTurnLimit);
+  const from = headTurn ?? reached;
+  const most = headTurnSpeed * seconds;
+  return { turn: clamp(reached, from - most, from + most), nod };
 }
 
 // If you walk round behind him his look drops the paw at once, so it is slowed down here.
@@ -207,31 +283,32 @@ function reachDown(angles) {
   }));
 }
 
-function withHead(body, { head, pupils }) {
+function withHead(body, { turn, nod }) {
   const { headTurnLimit, headNodLimit } = tuning;
-  const turn = clamp(head.turn, -headTurnLimit, headTurnLimit);
-  const nod = clamp(head.nod, -headNodLimit, headNodLimit);
-  return { ...body, angles: { ...body.angles, head: [nod, turn, 0] }, pupils };
+  const head = [clamp(nod, -headNodLimit, headNodLimit), clamp(turn, -headTurnLimit, headTurnLimit), 0];
+  return { ...body, angles: { ...body.angles, head } };
 }
 
-function gazeFor(moves, look, body) {
-  if (!look.headTo) return { head: { turn: 0, nod: noseFor(moves, look) }, pupils: straight };
-  const head = headFor(moves, look, body);
+function headFor(moves, look, body) {
+  if (!look.headTo) return { turn: 0, nod: noseFor(moves, look) };
+  const head = headTowardsYou(moves, look, body);
   const wanted = pupilsTowards(moves.skeleton, body, head, look.eyesOn);
   const pupils = withinReach(wanted);
-  if (pupils === wanted) return { head, pupils };
+  if (pupils === wanted) return head;
   // Too far for his pupils, so his head goes the rest of the way.
-  const further = { turn: head.turn + wanted.turn - pupils.turn, nod: head.nod + wanted.nod - pupils.nod };
-  return { head: further, pupils: withinReach(pupilsTowards(moves.skeleton, body, further, look.eyesOn)) };
+  return { turn: head.turn + wanted.turn - pupils.turn, nod: head.nod + wanted.nod - pupils.nod };
+}
+
+function pupilsFor({ skeleton }, look, body, head) {
+  return look.eyesOn ? withinReach(pupilsTowards(skeleton, body, head, look.eyesOn)) : straight;
 }
 
 // Nodding all the way down to you would hide his eyes behind his own cheeks. So he only
 // nods some of it, but enough for his pupils alone to glance at the report at your feet.
-function headFor({ skeleton, heading }, look, body) {
-  const toTurn = shortWay(look.heading - heading);
-  const head = headTowards(skeleton, body, look.headTo, toTurn);
+function headTowardsYou({ skeleton, around }, look, body) {
+  const head = headTowards(skeleton, body, look.headTo, around);
   if (head.nod <= 0) return head;
-  const toFeet = headTowards(skeleton, body, { ...look.headTo, height: 0 }, toTurn);
+  const toFeet = headTowards(skeleton, body, { ...look.headTo, height: 0 }, around);
   return { ...head, nod: Math.max(head.nod * tuning.nodDownShare, toFeet.nod - tuning.pupilLimit) };
 }
 
@@ -244,17 +321,17 @@ function noseFor({ move, isHoppingDown }, { reaching }) {
 
 // Where a spot in the room is from his head, in his file's units.
 function fromHead(skeleton, body, head, { x, y, height }) {
-  poseSkeleton(skeleton, withHead(body, { head }));
+  poseSkeleton(skeleton, withHead(body, head));
   return skeleton.bones.head.worldToLocal(skeleton.bones.head.position.clone().set(x, height, y));
 }
 
 // His eyes are above and ahead of where his head turns, so it nods a little less.
-// `toTurn` is what his body has still to turn. His head leads that way, or with you
-// right behind him it would swing from one shoulder to the other.
-function headTowards(skeleton, body, spot, toTurn) {
+// It leads the way `around` goes, or with you right behind him it would swing from one
+// shoulder to the other.
+function headTowards(skeleton, body, spot, around) {
   const { x, y, z } = fromHead(skeleton, body, straight, spot);
   const up = Math.atan2(y, Math.hypot(x, z)) - Math.asin(eyesUp / Math.hypot(x, y, z));
-  return { turn: shortWay(Math.atan2(x, z) + toTurn) - toTurn, nod: -up };
+  return { turn: shortWay(Math.atan2(x, z) + around) - around, nod: -up };
 }
 
 function pupilsTowards(skeleton, body, head, spot) {

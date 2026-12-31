@@ -151,6 +151,7 @@ test('tuning numbers match the spec', () => {
     moveBlend: 0.15,
     bodyTurnTime: 0.05,
     headTurnLimit: 80 * Math.PI / 180,
+    headTurnSpeed: 3200 * Math.PI / 180,
     headNodLimit: 60 * Math.PI / 180,
     pupilLimit: 35 * Math.PI / 180,
     pawCreeps: 0.6,

@@ -155,6 +155,7 @@ export const tuning = Object.freeze({
   moveBlend: 0.15, // seconds for one movement to flow into the next
   bodyTurnTime: 0.05, // seconds; his body closes about two thirds of a turn in this
   headTurnLimit: 80 * Math.PI / 180, // radians, each side
+  headTurnSpeed: 3200 * Math.PI / 180, // radians a second, at most; only reached if you walk through him
   headNodLimit: 60 * Math.PI / 180, // radians, up and down
   pupilLimit: 35 * Math.PI / 180, // radians, any way
   pawCreeps: 0.6, // seconds before the push

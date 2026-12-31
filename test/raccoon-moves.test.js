@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3 } from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 import { cups, nose, poses } from '../src/content/raccoon-poses.js';
 import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
@@ -199,6 +199,97 @@ test('his head never whips round, even as you cross behind him', () => {
   }
 });
 
+// The fastest a joint turned between two pictures, in degrees a second.
+function createSpeedometer(step) {
+  let last = null;
+  return ({ angles }, names) => {
+    const now = Object.fromEntries(names.map((name) => (
+      [name, new Quaternion().setFromEuler(new Euler(...angles[name], 'YXZ'))])));
+    const speeds = names.map((name) => (last ? degrees(now[name].angleTo(last[name])) / step : 0));
+    last = now;
+    return Math.max(...speeds);
+  };
+}
+
+// You walk in a straight line past his back, which is this many metres behind his middle.
+const passing = (behind, slant, crossesAt) => (time) => {
+  const nearest = from(him, Math.PI + slant, behind);
+  return from(nearest, Math.PI / 2 + slant, (time - crossesAt) * tuning.walkSpeed);
+};
+
+test('as you pass behind him he keeps you in sight, and nothing jumps', () => {
+  const crossings = [0, 0.1, 0.3, 0.8, 1.2].flatMap((behind) => [0.05, 0.12, 0.7, 1.35].flatMap((at) => (
+    compass.map((slant) => ({ behind, at, slant })))));
+  const watches = [[{ doing: 'leaving' }, { doing: 'looking back' }],
+    [{ doing: 'going', carrying: 'drink' }, { doing: 'staring', cup: cupAt('drink', 0) }]];
+  for (const step of [1 / 30, 1 / 120]) {
+    for (const [before, watch] of watches) {
+      for (const { behind, at, slant } of crossings) {
+        const you = passing(behind, slant, at);
+        const where = `${watch.doing}, ${behind} behind, slanting ${slant}, crossing at ${at}, in steps of ${step}`;
+        const moves = createMoves();
+        const speedOf = createSpeedometer(step);
+        let heading = null;
+        play(moves, before, () => you(0), 0.2, (body) => {
+          speedOf(body, ['head']);
+          heading = body.heading;
+        }, step);
+        play(moves, watch, you, 1.4, (body, time, player) => {
+          const speed = speedOf(body, ['head']);
+          assert.ok(speed <= 3500, `${where}: his head turns at ${speed} at ${time}`);
+          // No faster than when he turns right round. Any nearer, you are standing in him.
+          const turned = degrees(Math.abs(body.heading - heading)) / step;
+          assert.ok(behind < 0.3 || turned <= 180 / tuning.bodyTurnTime, `${where}: his body turns at ${turned} at ${time}`);
+          heading = body.heading;
+          if (time < 0.15 - 1e-9) return;
+          const miss = missesBy(posed(body), yourEyes(player));
+          assert.ok(miss <= 3, `${where}: he misses you by ${miss} at ${time}`);
+        }, step);
+      }
+    }
+  }
+});
+
+test('he stops running without a jump, wherever his legs are', () => {
+  const step = 1 / 120;
+  const names = Object.keys(poses.run.angles).filter((name) => name !== 'head');
+  const you = from(him, 0, 3);
+  for (let metres = 0; metres < tuning.runStride; metres += 0.02) {
+    const moves = createMoves();
+    const speedOf = createSpeedometer(step);
+    stepMoves(moves, lookOf({ doing: 'leaving', isRunning: true, ...from(him, Math.PI, metres) }, you), step);
+    speedOf(stepMoves(moves, lookOf({ doing: 'leaving', isRunning: true }, you), step), names);
+    // He is still moving in the first picture of looking back.
+    const stopped = lookOf({ doing: 'looking back', ...from(him, 0, step * tuning.runSpeed) }, you);
+    for (let time = step; time < tuning.moveBlend; time += step) {
+      const speed = speedOf(stepMoves(moves, stopped, step), names);
+      assert.ok(speed <= 1500, `${metres}: ${speed} at ${time}`);
+    }
+  }
+});
+
+test('he struts off from a push without a jump, however he came', () => {
+  const step = 1 / 120;
+  const names = Object.keys(poses.sit.angles).filter((name) => name !== 'head');
+  for (const kind of ['drink', 'popcorn']) {
+    for (let metres = 0; metres < tuning.trotStride; metres += 0.04) {
+      const moves = createMoves();
+      const speedOf = createSpeedometer(step);
+      const cup = cupAt(kind, 0);
+      const you = standing(0.5, 3);
+      stepMoves(moves, { ...example('carry'), ...from(him, Math.PI, metres), heading: 0 }, step);
+      stepMoves(moves, { ...example('carry'), heading: 0 }, step);
+      play(moves, { doing: 'staring', cup, timeLeft: 1 }, you, 1, () => {}, step);
+      play(moves, { doing: 'pushing', cup, timeLeft: 0.5 }, you, 0.5, (body) => speedOf(body, names), step);
+      for (let time = step; time < 0.5; time += step) {
+        const place = from(him, 0, time * tuning.trotSpeed);
+        const speed = speedOf(stepMoves(moves, lookOf({ doing: 'leaving', ...place }, you(0)), step), names);
+        assert.ok(speed <= 1500, `${kind}, ${metres}: ${speed} at ${time}`);
+      }
+    }
+  }
+});
+
 test('he glances down without moving his head', () => {
   for (const metres of [0.7, 1, 1.7, 2.5, 3, 4]) {
     const you = { ...from(him, 1, metres), height: 1.6 };
@@ -257,6 +348,85 @@ test('if you were behind him he still reaches it', () => {
   for (const kind of ['drink', 'popcorn']) {
     const stare = checkPush(kind, Math.PI, 0.2);
     assert.deepEqual(stare.angles.frontLeftUpper, poses.sit.angles.frontLeftUpper);
+  }
+});
+
+const offFrom = (body, heading) => Math.abs(degrees(Math.atan2(
+  Math.sin(body.heading - heading), Math.cos(body.heading - heading))));
+
+// He arrives, then watches for a whole stare. From `inReachFrom` on you are where he can
+// watch you without leaving his heading, so he must soon be there, with his paw on any cup.
+function checkSettles(watch, arrival, you, inReachFrom, step, where) {
+  const moves = createMoves();
+  const cup = watch.cup;
+  let last;
+  play(moves, { doing: 'going', carrying: cup?.kind ?? 'drink', heading: arrival }, () => you(0), 0.1, () => {}, step);
+  play(moves, { ...watch, timeLeft: tuning.stareTime }, you, tuning.stareTime, (body, time) => {
+    last = body;
+    if (time < inReachFrom + 0.3) return;
+    const off = offFrom(body, 0);
+    assert.ok(off <= 3, `${where}: he is ${off} off at ${time}`);
+  }, step);
+  if (!cup) return;
+  const gap = fromNearSide(posed(last).paws.left, cup, 0);
+  assert.ok(gap <= 0.03, `${where}: his paw is ${gap} from the cup`);
+}
+
+const cupStare = { doing: 'staring', cup: cupAt('drink', 0) };
+const lookBack = { doing: 'looking back', heading: 0 };
+const arrivals = compass.filter((_, i) => i % 2 === 0);
+const inReach = [-75, -40, 0, 40, 75].map(radians);
+
+test('whichever way he arrives, he turns to the cup and puts his paw on it', () => {
+  for (const step of [1 / 30, 1 / 120]) {
+    for (const arrival of arrivals) {
+      for (const place of inReach) {
+        for (const metres of [0.6, 1.5]) {
+          const where = `arriving ${degrees(arrival)}, you at ${degrees(place)}, ${metres} away, in steps of ${step}`;
+          checkSettles(cupStare, arrival, standing(place, metres), 0, step, where);
+        }
+      }
+    }
+  }
+});
+
+// You walk round him as fast as you can, through these directions in turn, then stand.
+const walkingRound = (metres, stops) => (time) => {
+  let left = time * tuning.walkSpeed / metres;
+  let at = stops[0];
+  for (const stop of stops.slice(1)) {
+    const turn = Math.max(-left, Math.min(left, stop - at));
+    at += turn;
+    left -= Math.abs(turn);
+  }
+  return from(him, at, metres);
+};
+
+test('if you pass behind him and come back in front, he turns back to the cup', () => {
+  const walks = [[120, 200, 60], [120, 300], [60, 190, 40], [170, 190, 20], [90, 330], [60, 420]];
+  for (const step of [1 / 30, 1 / 120]) {
+    for (const walk of walks) {
+      for (const side of [1, -1]) {
+        const stops = walk.map((angle) => radians(angle * side));
+        const round = stops.slice(1).reduce((sum, stop, i) => sum + Math.abs(stop - stops[i]), 0);
+        for (const metres of [0.5, 0.65]) {
+          const takes = round * metres / tuning.walkSpeed;
+          const where = `walking ${stops.map(degrees)}, ${metres} away, in steps of ${step}`;
+          checkSettles(cupStare, 0, walkingRound(metres, stops), takes, step, where);
+        }
+      }
+    }
+  }
+});
+
+test('looking back with you in easy reach, he keeps to the way he was going', () => {
+  for (const step of [1 / 30, 1 / 120]) {
+    for (const arrival of arrivals) {
+      for (const place of inReach) {
+        const where = `from ${degrees(arrival)}, you at ${degrees(place)}, in steps of ${step}`;
+        checkSettles(lookBack, arrival, standing(place, 1), 0, step, where);
+      }
+    }
   }
 });
 
