@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readModel } from './model-file.js';
 
 const cabinets = [
   { file: 'cabinet-standard-deep.glb', width: 1, depth: 0.8 },
@@ -11,26 +10,12 @@ const cabinets = [
 const height = 1.9;
 const roundingError = 1e-6;
 
-const open = (file) => readFileSync(join(import.meta.dirname, '../public/models', file));
-
-// A .glb is a 12-byte start, then a list of contents, then the numbers. Each part begins with its length and its kind.
 function readCorners(file) {
-  const bytes = open(file);
-  const listLength = bytes.readUInt32LE(12);
-  const list = JSON.parse(bytes.toString('utf8', 20, 20 + listLength));
-  const numbersStart = 20 + listLength + 8;
-  const { attributes } = list.meshes[0].primitives[0];
-
-  const read = (accessor) => {
-    const { bufferView, byteOffset = 0, count } = list.accessors[accessor];
-    const view = list.bufferViews[bufferView];
-    const start = numbersStart + (view.byteOffset ?? 0) + byteOffset;
-    return Array.from({ length: count }, (_, i) =>
-      [0, 4, 8].map((part) => bytes.readFloatLE(start + i * (view.byteStride ?? 12) + part)));
-  };
-
-  const facing = read(attributes.NORMAL);
-  return read(attributes.POSITION).map(([x, y, z], i) => ({ x, y, z, up: facing[i][1] }));
+  const { points, facing } = readModel(file);
+  return Array.from({ length: points.length / 3 }, (_, i) => {
+    const [x, y, z] = points.slice(i * 3, i * 3 + 3);
+    return { x, y, z, up: facing[i * 3 + 1] };
+  });
 }
 
 function rangeOf(corners, axis) {
@@ -74,7 +59,7 @@ test('the tops are flat', () => {
 
 test('they stay small', () => {
   for (const { file } of cabinets) {
-    const size = open(file).length;
+    const size = readModel(file).bytes;
     assert.ok(size < 30 * 1024, `${file} is ${size} bytes`);
   }
 });
