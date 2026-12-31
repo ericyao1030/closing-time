@@ -164,6 +164,8 @@ export const tuning = Object.freeze({
   roundAngle: 40 * Math.PI / 180, // radians to one side of you
   awayAngle: 70 * Math.PI / 180, // radians from you
   ceilingAngle: 45 * Math.PI / 180, // radians from you
+  crossingLift: 15 * Math.PI / 180, // radians up, so his nose is in the air
+  ceilingLift: 45 * Math.PI / 180, // radians up
   noseUpFor: 1, // metres after a prank
   trotStride: 0.5, // metres for each whole step of his legs
   runStride: 0.7, // metres

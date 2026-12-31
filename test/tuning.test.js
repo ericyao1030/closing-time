@@ -160,6 +160,8 @@ test('tuning numbers match the spec', () => {
     roundAngle: 40 * Math.PI / 180,
     awayAngle: 70 * Math.PI / 180,
     ceilingAngle: 45 * Math.PI / 180,
+    crossingLift: 15 * Math.PI / 180,
+    ceilingLift: 45 * Math.PI / 180,
     noseUpFor: 1,
     trotStride: 0.5,
     runStride: 0.7,
