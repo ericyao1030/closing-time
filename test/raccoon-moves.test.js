@@ -9,6 +9,7 @@ import { createMoves, stepMoves } from '../src/game/raccoon-moves.js';
 import { createFloor } from '../src/rules/floor.js';
 import { sillySpots } from '../src/rules/places.js';
 import { canStand, createRoutes } from '../src/rules/routes.js';
+import { headingTo } from '../src/rules/sight.js';
 import { model, posed } from './raccoon-body.js';
 import { near } from './raccoon-help.js';
 
@@ -767,6 +768,91 @@ test('he hops nose first, up or down', () => {
   const tips = (raccoon) => stepMoves(createMoves(), lookOf(raccoon, south), frame).angles.hips[0];
   assert.ok(tips({ doing: 'hopping up', timeLeft: 0.25, place: top }) < -radians(10));
   assert.ok(tips({ doing: 'hopping down', ...top, timeLeft: 0.26 }) > radians(10));
+});
+
+// How far from a machine he lands, and sets off to hop up.
+const fromMachine = tuning.raccoonWidth / 2;
+
+// All of his skin at each moment of a hop.
+function hopping(raccoon, player) {
+  const moves = createMoves();
+  const doing = raccoon.doing === 'hopping up' ? 'strolling' : 'silly';
+  play(moves, { ...raccoon, doing, timeLeft: 1 }, () => player, 0.5, () => {});
+  const pictures = [];
+  play(moves, { ...raccoon, timeLeft: 0.5 }, () => player, 0.5, (body, time) => {
+    pictures.push({ time, points: posed(body).points });
+  });
+  return pictures;
+}
+
+// On his way down from the front or the end of a row, or up to his perch.
+function hopAt(doing, name, outX, outY) {
+  const gap = routes.gaps.find((each) => each.machine.name === name && each.outX === outX && each.outY === outY);
+  const top = { x: gap.x - outX * 0.4, y: gap.y - outY * 0.4, height: tuning.machineHeight };
+  const heading = headingTo(top, gap);
+  // How far out from the machine a spot is.
+  const outBy = ({ x, y }) => (x - gap.x) * outX + (y - gap.y) * outY + fromMachine;
+  if (doing === 'hopping down') return { him: { doing, ...top, heading, gap }, gap, outBy };
+  return { him: { doing, x: gap.x, y: gap.y, heading: heading + Math.PI, gap, place: places.perch }, gap, outBy };
+}
+
+const hops = {
+  front: hopAt('hopping down', 'front left aisle machines', 0, 1),
+  end: hopAt('hopping down', 'front left aisle machines', 1, 0),
+  perch: hopAt('hopping up', 'front right aisle machines', -1, 0),
+};
+
+test('hopping, he never comes at your face', () => {
+  // How near he came when he hopped along the plain straight line, with only a slight tilt.
+  // From a row's end or going up that line itself passes you closely, so it cannot be further.
+  const nearestBefore = {
+    front: { 0.25: 0.2, 0.4: 0.34, 0.5: 0.43 },
+    end: { 0.25: 0, 0.4: 0.14, 0.5: 0.24 },
+    perch: { 0.25: 0.02, 0.4: 0.03, 0.5: 0.12 },
+  };
+  for (const [name, limits] of Object.entries(nearestBefore)) {
+    const { him: hopper, gap } = hops[name];
+    for (const [metres, before] of Object.entries(limits)) {
+      const out = metres - fromMachine;
+      const you = { x: gap.x + gap.outX * out, y: gap.y + gap.outY * out };
+      const eyes = spot(yourEyes(you));
+      const nearest = Math.min(...hopping(hopper, you).flatMap(({ points }) => points.map((point) => point.distanceTo(eyes))));
+      assert.ok(nearest > before - 0.02, `${name}, you ${metres} from the machine: ${nearest}`);
+    }
+  }
+});
+
+// How far back a cabinet's front is at each height, from its file.
+const cabinetFront = [[0, 0], [0.12, 0], [0.13, 0.23], [0.74, 0.23], [0.78, 0], [0.88, 0], [0.93, 0.37], [1.52, 0.48], [1.6, 0.34], [1.9, 0.34]];
+function frontAt(height) {
+  const next = Math.max(cabinetFront.findIndex(([top]) => height <= top), 1);
+  const [[low, from], [high, to]] = cabinetFront.slice(next - 1, next + 1);
+  return from + (to - from) * (height - low) / (high - low);
+}
+
+test('he climbs up mostly outside his cabinet', () => {
+  const { him: hopper, gap, outBy } = hops.perch;
+  // Two cabinets stand back to back here, so both their fronts are cut away.
+  const isInside = ({ x, y, z }) => outBy({ x, y: z }) < -0.01 && y < tuning.machineHeight - 0.02
+    && Math.abs(z - gap.y) < gap.machine.depth / 2 - frontAt(Math.max(y, 0)) - 0.01;
+  for (const { time, points } of hopping(hopper, { x: 4, y: 7.5 })) {
+    const share = points.filter(isInside).length / points.length;
+    // Nearly half of him clips it as he sets off and again as he goes over the edge. Keeping
+    // further out would bring him through the face of anyone standing close.
+    assert.ok(share < (time > 0.16 && time < 0.31 ? 0.2 : 0.5), `${share} of him at ${time}`);
+  }
+});
+
+test('he comes down mostly outside the front of a machine', () => {
+  const { him: hopper, outBy } = hops.front;
+  const isInside = ({ x, y, z }) => (
+    y < tuning.machineHeight - 0.02 && -outBy({ x, y: z }) > frontAt(Math.max(y, 0)) + 0.01);
+  for (const { time, points } of hopping(hopper, { x: 3.5, y: 8.6 })) {
+    const share = points.filter(isInside).length / points.length;
+    // First he has to get past the sign. After that up to a quarter of him still clips it,
+    // because leaping further out would bring him through your face.
+    assert.ok(share < (time < 0.14 ? 0.4 : 0.28), `${share} of him at ${time}`);
+  }
 });
 
 test('his eyes follow the lights', () => {

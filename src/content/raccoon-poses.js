@@ -133,9 +133,11 @@ export const reach = freeze({
   },
 });
 
-// Added in the middle of a hop, so that he goes nose first.
-const tilt = (hips) => ({ hipsBy: [0, 0, 0], angles: inRadians({ hips: [hips, 0, 0] }) });
-export const lean = freeze({ up: tilt(-20), down: tilt(20) });
+// Added in the middle of a hop. He goes nearly straight up or down, front paws first, and
+// leaps over the edge on the way down, so that less of him passes through the machine.
+// Moving him outwards instead would bring him through the face of anyone standing close.
+const tilt = (hips, hipsBy) => ({ hipsBy, angles: inRadians({ hips: [hips, 0, 0] }) });
+export const lean = freeze({ up: tilt(-84, [0, -2.45, -0.47]), down: tilt(75, [0, 3.8, 0.4]) });
 
 // How far his head nods when he looks at nothing in particular.
 export const nose = freeze({

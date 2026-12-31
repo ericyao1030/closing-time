@@ -240,6 +240,11 @@ ledge along every row.
 **His popcorn is carried further ahead than his drink,** 0.445 in front of his middle instead of 0.3, so that the bucket's rim meets his teeth. **(ours)** The bucket
 is so wide that, held where the drink is, it sat under his chin, and no nod of his head could bring the rim to his mouth.
 
+**Hopping, he goes nearly straight up or down,** 84 or 75 degrees nose first in the middle of the hop, and on the way down he first leaps over the edge, about half a metre higher. **(ours)** His path in the
+rules cuts through the machine's edge, so some of him always passes through it. Going down the front, that is now 15% of him on average and 34% at most, just after take-off, instead of 28% and 41%. Going up, it is
+21% on average and 47% at most, instead of 32% and 51%. Down the end of a row it hardly helps: 29% and 49%, instead of 31% and 41%. We rejected keeping him further out, which clears the machine but brings him
+through your face if you stand close. Not coming at your face matters more.
+
 **The push is only half a second,** and we do not make it longer, because that would change a rule. So the joke is
 spread over the moments around it: **(ours)**
 
