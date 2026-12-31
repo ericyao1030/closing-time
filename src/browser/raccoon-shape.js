@@ -109,8 +109,8 @@ function placeEye({ eye, home, ball, pupil, upperLid, lowerLid }, { pupils, eyes
 
 function createItem() {
   // Pink like its spill, but far paler, so that it shows up lying in it.
-  const drink = createCup({ ...cups.drink, side: '#ffc4d4', inside: '#a01c38' });
-  const popcorn = createCup({ ...cups.popcorn, side: '#d0402f', inside: '#3a1510' });
+  const drink = createCup({ ...cups.drink, side: '#ffc4d4', glow: '#55383f', inside: '#a01c38' });
+  const popcorn = createCup({ ...cups.popcorn, side: '#d0402f', glow: '#3a0d08', inside: '#3a1510' });
   const heap = new Mesh(
     new SphereGeometry(0.1, 10, 6).scale(1, 0.5, 1).translate(0, 0.14, 0.08),
     new MeshLambertMaterial({ color: '#f2d878', flatShading: true }),
@@ -120,11 +120,14 @@ function createItem() {
 }
 
 // Its zero point is the front edge of its base, because it tips over that edge.
-function createCup({ rim, base, height, side, inside }) {
+function createCup({ rim, base, height, side, glow, inside }) {
+  // Its side is upright, so the lamp overhead hardly lights it. Without a little glow it
+  // would look as brown as the floor in the middle of the room.
+  const outside = new MeshLambertMaterial({ color: side, emissive: glow });
   const cup = new Mesh(new CylinderGeometry(rim, base, height, 16).translate(0, height / 2, base), [
-    new MeshLambertMaterial({ color: side }),
+    outside,
     new MeshLambertMaterial({ color: inside }), // a darker top looks like an opening
-    new MeshLambertMaterial({ color: side }),
+    outside,
   ]);
   const group = new Group().add(cup);
   group.rotation.order = 'YXZ'; // turn first, then tip that way
