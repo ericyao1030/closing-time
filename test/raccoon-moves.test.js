@@ -9,7 +9,7 @@ import { createMoves, stepMoves } from '../src/game/raccoon-moves.js';
 import { createFloor } from '../src/rules/floor.js';
 import { sillySpots } from '../src/rules/places.js';
 import { canStand, createRoutes } from '../src/rules/routes.js';
-import { posed } from './raccoon-body.js';
+import { model, posed } from './raccoon-body.js';
 import { near } from './raccoon-help.js';
 
 const radians = (degrees) => degrees * Math.PI / 180;
@@ -614,4 +614,45 @@ test('he is drawn on top of the machine', () => {
   near(x, look.x + 0.1);
   near(y, look.y - 0.3);
   assert.equal(height, 1.9);
+});
+
+// Where a cup's middle is ahead of him, and how far up its base and its rim are.
+function carriedCup(kind) {
+  const [cup] = raccoonLook(raccoonAt({ doing: 'going', carrying: kind }), from(him, 1, 3), floor).items;
+  return { ahead: him.y - cup.y, base: cup.height, rim: cup.height + cups[kind].height };
+}
+
+test('he carries the popcorn by its rim, in his teeth and not through his chin', () => {
+  const { ahead, base, rim } = carriedCup('popcorn');
+  const nearRim = ahead - cups.popcorn.rim;
+  // Under the front of his muzzle, in his file's units.
+  const underLip = new Vector3(0, 2.12, 2.32);
+  const fileSpots = Array.from({ length: model.points.length / 3 }, (_, i) => new Vector3().fromArray(model.points, i * 3));
+  const away = fileSpots.map((at) => at.distanceTo(underLip));
+  const teeth = away.indexOf(Math.min(...away));
+
+  const moves = createMoves();
+  const gaps = [];
+  // Three whole steps, because he springs as he trots and the bucket does not.
+  for (let i = 0; i <= 36; i += 1) {
+    const y = him.y - i * tuning.trotStride / 12;
+    const body = stepMoves(moves, lookOf({ doing: 'going', carrying: 'popcorn', x: him.x, y }, from(him, 1, 3)), frame);
+    const { points } = posed(body);
+    const past = y - points[teeth].z - nearRim;
+    assert.ok(Math.abs(past) <= 0.015, `his teeth are ${past} past the rim`);
+    gaps.push(points[teeth].y - rim);
+    // The rim is where the bucket is widest, so nothing below it may come this near.
+    const inBucket = points.filter((point) => point.y > base && point.y < rim - 0.015
+      && Math.hypot(point.x - him.x, point.z - (y - ahead)) < cups.popcorn.rim);
+    assert.equal(inBucket.length, 0, `${inBucket.length} points of him in the bucket at picture ${i}`);
+  }
+  assert.ok(Math.min(...gaps) <= 0, `his teeth never touch it, and are ${Math.min(...gaps)} above`);
+  assert.ok(Math.max(...gaps) < 0.02, `his teeth are ${Math.max(...gaps)} above it`);
+  assert.ok(Math.min(...gaps) > -0.02, `the rim is ${-Math.min(...gaps)} up his nose`);
+});
+
+test('he carries the drink where he always has', () => {
+  const { ahead, base } = carriedCup('drink');
+  near(ahead, 0.3);
+  near(base, 0.2);
 });

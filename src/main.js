@@ -5,7 +5,7 @@ import { loadModels } from './browser/models.js';
 import {
   canDraw, createPicture, drawPicture, lightRoom, pictureSize, resizePicture,
 } from './browser/picture.js';
-import { createRaccoonShape, drawRaccoon, lightRaccoon } from './browser/raccoon-shape.js';
+import { createRaccoonShape, drawRaccoon } from './browser/raccoon-shape.js';
 import { createRoomDetails, drawDetails } from './browser/room-details.js';
 import {
   lookSlider, showBroken, showCredits, showNoSound, showScreenWords, showSessionText, showSpeed, volumeSlider,
@@ -20,6 +20,7 @@ import { createFloorPicture, fadeFloorPicture, refillFloorPicture } from './game
 import { frameSeconds } from './game/frame.js';
 import { createMessPicture, updateMessPicture } from './game/mess-picture.js';
 import { raccoonLook } from './game/raccoon-look.js';
+import { createMoves, stepMoves } from './game/raccoon-moves.js';
 import { credits, screenWords } from './game/screen-words.js';
 import {
   broke, clicked, createSession, ended, isRunning, lookedAway, pointerGained, pointerLost,
@@ -65,6 +66,7 @@ function startGame(meshes) {
   let shift = null; // stays so if something breaks while it is being made
   let sound; // not made before the first click, and null if the browser can't
   let soundPlan = createSoundPlan(Math.random);
+  let moves = createMoves();
   let previous = null;
   let nextFrame = null;
   let readoutAt = 0;
@@ -108,7 +110,7 @@ function startGame(meshes) {
     showBroken('Something broke. Reload the page to try again.', 'The browser lost the 3D drawing.');
   });
   const surface = createFloorSurface(room, floorPicture, messPicture, picture.camera);
-  const raccoonShape = createRaccoonShape();
+  const raccoonShape = createRaccoonShape(meshes.raccoon);
   const details = createRoomDetails(radioSpot, things);
   const machines = createMachines(room, meshes);
   picture.scene.add(surface.mesh, raccoonShape.group, details.group, machines.group);
@@ -166,6 +168,7 @@ function startGame(meshes) {
   function startAgain() {
     shift = newShift(true);
     soundPlan = createSoundPlan(Math.random);
+    moves = createMoves(); // or he would slide in from where he sat last night
     refillFloorPicture(floorPicture, shift.floor);
     updateMessPicture(messPicture, shift.floor);
     updateFloorSurface(surface);
@@ -197,7 +200,7 @@ function startGame(meshes) {
     const messChanged = updateMessPicture(messPicture, shift.floor);
     if (floorChanged || messChanged) updateFloorSurface(surface);
     drawMachines(machines, seconds);
-    draw();
+    draw(seconds);
     showWords();
 
     if (mode !== 'off' && session.state === 'playing') {
@@ -219,14 +222,14 @@ function startGame(meshes) {
 
   // Every picture places him first, even the one before play starts, or he would
   // show up in a corner of the room before he has come out.
-  function draw() {
+  function draw(seconds) {
     const { raccoon, player, floor, night, mop, radio, noticing } = shift;
     const isLit = night.moment !== 'dark' && night.moment !== 'ended';
     lightFloor(surface, isLit);
-    lightRaccoon(raccoonShape, isLit);
     lightRoom(picture, isLit);
-    drawRaccoon(raccoonShape, raccoonLook(raccoon, player, floor, eyesOpen(night)));
-    drawDetails(details, { station: radio.station, crackers: noticing.crackers, isLit });
+    const look = raccoonLook(raccoon, player, floor, eyesOpen(night), night);
+    drawRaccoon(raccoonShape, stepMoves(moves, look.raccoon, seconds), look.items);
+    drawDetails(details, { station: radio.station, crackers: noticing.crackers });
     drawPicture(picture, player, mop);
   }
 
@@ -244,6 +247,6 @@ function startGame(meshes) {
     );
     const { width, height } = pictureSize(picture);
     resizeFloorSurface(surface, width, height);
-    draw();
+    draw(0); // no time has passed, so he must not move
   }
 }

@@ -1,109 +1,116 @@
 import {
-  BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry,
+  CylinderGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
+  Skeleton, SkinnedMesh, SphereGeometry, Uint16BufferAttribute,
 } from 'three';
+import { cups, joints } from '../content/raccoon-poses.js';
+import { tuning } from '../content/tuning.js';
+import { createSkeleton, poseSkeleton } from '../game/raccoon-skeleton.js';
+import { skinShares } from '../game/raccoon-skin.js';
 
-// In 3D, the room's y runs along z, and up is y. He and his cups are built facing
-// the back wall, which is heading 0, so their front is towards minus z.
+// In 3D, the room's y runs along z, and up is y. His cups are built facing the back
+// wall, which is heading 0, so their front is towards minus z.
 
 const mostItems = 6; // one for each of the five messes, and the one he is busy with
-const bobLength = 0.5; // metres he moves for each bob
-const bobHeight = 0.03;
-const fur = { usual: '#6b6055', blue: '#3565c8' };
-// Unlit, so that no lamp or glow can show what it covers. Covering him with it,
-// not hiding him, keeps his eyes from showing through the back of his head.
-const unseen = new MeshBasicMaterial({ color: '#000000' });
+const brown = { tint: '#ffffff', glow: '#000000' }; // his own colours, as they are
+const blue = { tint: '#3f86ff', glow: '#2a60ff' };
+const glowStrength = 6; // his picture is dark, and dims his glow
+// How far apart, up and forward his eyes move once the lights are out, in his file's
+// units. Black on black, his muzzle and brow would cut corners off them, and he would
+// look angry. Nobody can see that they have left his face.
+const darkMove = [0.1, 0.1, 0.2];
+const lidColour = '#5a4e44'; // paler than his mask, so that they show against it
 
-// Each size is width, height, length. Each place is the middle, as up and forward.
-const poses = {
-  going: {
-    body: { size: [0.24, 0.2, 0.5], up: 0.14, forward: -0.04 },
-    head: { size: [0.18, 0.16, 0.17], up: 0.26, forward: 0.24 },
-  },
-  upright: {
-    body: { size: [0.27, 0.35, 0.24], up: 0.175, forward: 0 },
-    head: { size: [0.21, 0.17, 0.2], up: 0.435, forward: 0.05 },
-  },
-  // Lower than the dark strip along the machines, so he fits the gap it shows.
-  flat: {
-    body: { size: [0.34, 0.08, 0.42], up: 0.04, forward: -0.08 },
-    head: { size: [0.22, 0.07, 0.15], up: 0.045, forward: 0.2 },
-  },
-};
-
-export function createRaccoonShape() {
-  const raccoon = createRaccoon();
+export function createRaccoonShape(model) {
+  const raccoon = createRaccoon(model);
   const items = Array.from({ length: mostItems }, createItem);
-  const cups = new Group().add(...items.map((item) => item.group));
-  const group = new Group().add(raccoon.group, cups);
-  return { group, raccoon, cups, items };
+  const group = new Group().add(raccoon.group, ...items.map((item) => item.group));
+  return { group, raccoon, items };
 }
 
-export function lightRaccoon({ raccoon, cups }, isLit) {
-  for (const { mesh, lit } of raccoon.covered) mesh.material = isLit ? lit : unseen;
-  cups.visible = isLit;
+export function drawRaccoon({ raccoon, items }, body, itemLooks) {
+  placeRaccoon(raccoon, body);
+  items.forEach((item, index) => placeItem(item, itemLooks[index]));
 }
 
-export function drawRaccoon(shape, look) {
-  placeRaccoon(shape.raccoon, look.raccoon);
-  shape.items.forEach((item, index) => placeItem(item, look.items[index]));
+function createRaccoon({ geometry, material: { map } }) {
+  const skeleton = createSkeleton();
+  // Glowing through his own picture, his mask and the rings on his tail stay dark.
+  const fur = new MeshLambertMaterial({ map, emissiveMap: map, emissiveIntensity: glowStrength });
+  const lidFur = new MeshLambertMaterial({ emissiveIntensity: glowStrength });
+  const eyes = skeleton.eyes.map((eye) => createEye(eye, lidFur));
+  const group = new Group().add(skeleton.root, createSkin(geometry, fur, skeleton));
+  return { group, skeleton, fur, lidFur, eyes };
 }
 
-function createRaccoon() {
-  const material = new MeshLambertMaterial();
-  const block = new BoxGeometry(1, 1, 1); // placeBlock stretches it
-  const body = new Mesh(block, material);
-  const head = new Mesh(block, material);
-  // Always fully bright, so his stare shows in dark corners.
-  const eyeMaterial = new MeshBasicMaterial({ color: '#fff6d0' });
-  const eyeShape = new BoxGeometry(0.2, 0.26, 0.04); // shares of the head
-  // Close to the lamp his fur is bright too, so his eyes need dark behind them.
-  const mask = new Mesh(new BoxGeometry(0.88, 0.42, 0.02), new MeshBasicMaterial({ color: '#241d18' }));
-  mask.position.set(0, 0.1, -0.5);
-  head.add(mask);
-  const eyes = [-1, 1].map((side) => {
-    const eye = new Mesh(eyeShape, eyeMaterial);
-    eye.position.set(side * 0.24, 0.1, -0.5);
-    eye.userData.staysLit = true; // when the lights go out
-    head.add(eye);
-    return eye;
-  });
-  const group = new Group().add(body, head);
-  const covered = [body, head, mask].map((mesh) => ({ mesh, lit: mesh.material }));
-  return { group, body, head, eyes, material, covered, last: null, distance: 0 };
+function createSkin(geometry, fur, { root, list }) {
+  const { indexes, shares } = skinShares(geometry.attributes.position.array, joints);
+  geometry.setAttribute('skinIndex', new Uint16BufferAttribute(indexes, 4));
+  geometry.setAttribute('skinWeight', new Float32BufferAttribute(shares, 4));
+  const skin = new SkinnedMesh(geometry, fur);
+  // Tied to the bones while they are still where his file has him.
+  root.updateMatrixWorld(true);
+  skin.bind(new Skeleton(list), new Matrix4());
+  // Three.js would judge whether he is in view by how he stands in his file, and he
+  // would vanish at the edge of the screen.
+  skin.frustumCulled = false;
+  return skin;
 }
 
-function placeRaccoon(parts, look) {
-  const { group, body, head, eyes, material } = parts;
-  group.visible = Boolean(look);
-  if (!look) {
-    parts.last = null;
-    return;
+// Each part is a little bigger than the one it covers, so nothing pokes through. All
+// of it turns with his gaze, so his lids stay level with whatever he looks at.
+function createEye(eye, lidFur) {
+  // Unlit, so that his stare shows in dark corners.
+  const ball = new Mesh(new SphereGeometry(1, 24, 16), new MeshBasicMaterial({ color: '#fff1c4' }));
+  const pupil = new Mesh(
+    new SphereGeometry(1.02, 20, 6, 0, 2 * Math.PI, 0, Math.PI / 7.5).rotateX(Math.PI / 2),
+    new MeshBasicMaterial({ color: '#000000' }),
+  );
+  for (const part of [ball, pupil]) part.userData.staysLit = true; // when the lights go out
+  const upperLid = new Mesh(halfBall(0), lidFur);
+  const lowerLid = new Mesh(halfBall(Math.PI / 2), lidFur);
+  eye.rotation.order = 'YXZ';
+  eye.add(ball, pupil, upperLid, lowerLid);
+  return { eye, home: eye.position.clone(), ball, pupil, upperLid, lowerLid };
+}
+
+const halfBall = (from) => new SphereGeometry(1.06, 24, 12, 0, 2 * Math.PI, from, Math.PI / 2);
+
+function placeRaccoon({ group, skeleton, fur, lidFur, eyes }, body) {
+  group.visible = Boolean(body);
+  if (!body) return;
+  poseSkeleton(skeleton, body);
+  const { tint, glow } = body.blue ? blue : brown;
+  fur.color.set(tint);
+  fur.emissive.set(glow);
+  lidFur.color.set(lidColour).multiply(fur.color);
+  lidFur.emissive.set(lidColour).multiply(fur.emissive);
+  for (const eye of eyes) placeEye(eye, body);
+}
+
+function placeEye({ eye, home, ball, pupil, upperLid, lowerLid }, { pupils, eyes, lids, eyeWidth, squash }) {
+  eye.position.copy(home);
+  eye.rotation.set(pupils.nod, pupils.turn, 0);
+  eye.scale.setScalar(eyeWidth / 2 / tuning.raccoonScale);
+  if (eyeWidth === tuning.darkEyeWidth) {
+    const [apart, up, forward] = darkMove;
+    eye.position.add({ x: Math.sign(home.x) * apart, y: up, z: forward });
+    eye.scale.y /= squash[1]; // round, however tall he sits
   }
-  // Counting distance, not time, stops the bob when he stops.
-  if (parts.last) parts.distance += Math.hypot(look.x - parts.last.x, look.y - parts.last.y);
-  parts.last = { x: look.x, y: look.y };
-  const bob = look.pose === 'going' ? Math.abs(Math.sin(parts.distance / bobLength * Math.PI)) * bobHeight : 0;
-
-  group.position.set(look.x, look.height + bob, look.y);
-  group.rotation.y = -look.heading;
-  placeBlock(body, poses[look.pose].body);
-  placeBlock(head, poses[look.pose].head);
-  material.color.set(look.blue ? fur.blue : fur.usual);
-  for (const eye of eyes) {
-    eye.scale.y = look.eyes; // closing from top and bottom leaves a thin line
-    eye.visible = look.eyes > 0;
-  }
-}
-
-function placeBlock(mesh, { size, up, forward }) {
-  mesh.scale.set(...size);
-  mesh.position.set(0, up, -forward);
+  // How high each lid's edge is, from -1 at the bottom of his eye to 1 at the top. The
+  // upper one does most of the narrowing. Alone, it would cut off the top of his pupil.
+  const top = 1 - 2 * lids * 2 / 3;
+  const bottom = -1 + 2 * lids / 3;
+  const middle = (top + bottom) / 2; // where they meet in a blink
+  upperLid.rotation.x = -Math.asin(middle + (top - middle) * eyes);
+  lowerLid.rotation.x = -Math.asin(middle + (bottom - middle) * eyes);
+  // Or a hair of light could show where shut lids meet.
+  for (const part of [ball, pupil]) part.visible = eyes > 0;
 }
 
 function createItem() {
   // Pink like its spill, but far paler, so that it shows up lying in it.
-  const drink = createCup({ rim: 0.05, base: 0.036, height: 0.17, side: '#ffc4d4', inside: '#a01c38' });
-  const popcorn = createCup({ rim: 0.11, base: 0.08, height: 0.14, side: '#d0402f', inside: '#3a1510' });
+  const drink = createCup({ ...cups.drink, side: '#ffc4d4', inside: '#a01c38' });
+  const popcorn = createCup({ ...cups.popcorn, side: '#d0402f', inside: '#3a1510' });
   const heap = new Mesh(
     new SphereGeometry(0.1, 10, 6).scale(1, 0.5, 1).translate(0, 0.14, 0.08),
     new MeshLambertMaterial({ color: '#f2d878', flatShading: true }),

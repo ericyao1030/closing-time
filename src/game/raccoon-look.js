@@ -3,9 +3,12 @@ import { tuning } from '../content/tuning.js';
 import { messLeft } from '../rules/floor.js';
 import { headingTo, turnTowards } from '../rules/sight.js';
 
-// How he holds a cup: metres ahead of his middle, and up off the floor.
-const carryAhead = 0.3;
-const carryHeight = 0.2;
+// How he holds a cup in his teeth: metres ahead of his middle, and up off the floor.
+// The bucket is too wide to go under his chin, so he has it by its nearest edge.
+const holds = {
+  drink: { ahead: 0.3, height: 0.2 },
+  popcorn: { ahead: 0.445, height: 0.225 },
+};
 
 const poses = {
   going: 'going', crossing: 'going', following: 'going', leaving: 'going',
@@ -210,8 +213,9 @@ function turnedToReach({ x, y }, heading, player) {
 
 function carried({ carrying, x, y, heading }) {
   if (!carrying) return [];
-  const ahead = { x: x + Math.sin(heading) * carryAhead, y: y - Math.cos(heading) * carryAhead };
-  return [{ kind: carrying, ...ahead, height: carryHeight, tip: 0, heading }];
+  const { ahead, height } = holds[carrying];
+  const spot = { x: x + Math.sin(heading) * ahead, y: y - Math.cos(heading) * ahead };
+  return [{ kind: carrying, ...spot, height, tip: 0, heading }];
 }
 
 function standingCup({ cup, doing, timeLeft }) {
