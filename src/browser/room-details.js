@@ -146,18 +146,20 @@ function addNote(group) {
   });
 }
 
-// Where many hands have leaned, down to the bare metal.
+// Where many hands have leaned. An oval with scratches at all angles, or it would look
+// like a grey note with writing on it.
 function addWornPatch(group) {
-  addBox(group, [0.22, 0.14, 0.006], [0, 0, 0.003], faintlyGlowing('#b9b3a4', '#24221e'));
+  addDisc(group, 0.12, 0.004, [0, 0, 0.002], faintlyGlowing('#b9b3a4', '#24221e')).scale.y = 0.65;
   const scratch = new MeshLambertMaterial({ color: '#6f6a60' });
-  for (const [x, y, width] of [[-0.03, 0.025, 0.11], [0.02, -0.01, 0.13], [-0.01, -0.04, 0.08]]) {
-    addBox(group, [width, 0.008, 0.002], [x, y, 0.007], scratch).rotation.z = 0.15;
+  for (const [x, y, width, angle] of [[-0.05, 0.02, 0.09, 1.0], [0.01, -0.01, 0.12, 0.7], [0.05, 0.01, 0.08, 1.2], [0, 0.02, 0.1, -0.4]]) {
+    addBox(group, [width, 0.005, 0.002], [x, y, 0.004], scratch).rotation.z = angle;
   }
 }
 
 function addSticker(group) {
   addDisc(group, 0.09, 0.006, [0, 0, 0.003], faintlyGlowing('#e8702a', '#4a1e06'));
-  addDisc(group, 0.04, 0.002, [0, 0, 0.007], faintlyGlowing('#f2e6c8', '#3a3628'));
+  // Mostly its own light, or the coloured screens would turn it pink.
+  addDisc(group, 0.04, 0.002, [0, 0, 0.007], faintlyGlowing('#4a4638', '#d8ccae'));
 }
 
 // Stopped at 2:47.
