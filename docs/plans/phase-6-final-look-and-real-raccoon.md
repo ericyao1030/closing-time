@@ -49,7 +49,7 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 
 - [x] Wave 1: model files, lists, words, poses and numbers
 - [x] Wave 2: his look, skin and skeleton, who is speaking, loading, the room
-- [ ] Wave 3: his moves, drawing the machines, the floor's light
+- [x] Wave 3: his moves, drawing the machines, the floor's light
 - [ ] Wave 4: drawing the raccoon, the things to notice
 - [ ] Wave 5: the style of the words, whole-night tests, docs
 - [ ] Wave 6: matching by eye, the speed check and fixes

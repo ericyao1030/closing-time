@@ -1,8 +1,16 @@
 import {
-  DataTexture, LinearFilter, LinearMipmapLinearFilter, PlaneGeometry, RedFormat, UnsignedByteType, Vector3, Vector4,
+  Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, PlaneGeometry, RedFormat, UnsignedByteType, Vector2,
+  Vector3, Vector4,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { rows } from '../content/machines.js';
 import { tuning } from '../content/tuning.js';
+
+// The same colours as the room's lamps in picture.js, at the strength each has on
+// the floor at its brightest. If a mess gets hard to tell apart, turn the pink down first.
+const neonGlow = { colour: '#ff4a90', strength: 0.22 };
+const screenGlows = { front: '#48b8d0', back: '#c060c0' }; // by which wall the screens face
+const screenStrength = 0.10;
 
 const vertexShader = /* glsl */`
 uniform mat4 textureMatrix;
@@ -24,6 +32,12 @@ uniform sampler2D messDots;
 uniform vec2 roomSize;
 uniform vec3 lamp;
 uniform vec4 machines[${machineCount}]; // left, back, right, front
+uniform vec2 neonSpot;
+uniform vec3 neonColour;
+// For each row of screens: its middle, the edge it faces out from, and 1 or -1 for which way.
+uniform vec3 screenRows[${rows.length}];
+uniform vec3 frontColour;
+uniform vec3 backColour;
 uniform float machineHeight;
 uniform bool isLit;
 varying vec4 mirrorSpot;
@@ -39,8 +53,9 @@ const vec3 DRINK = vec3(1.25, 0.15, 0.30);
 const vec3 POPCORN = vec3(1.45, 0.98, 0.16);
 // Slush and blue prints. Enough green to stay brighter than a drink in dark corners.
 const vec3 BLUE = vec3(0.07, 0.70, 2.20);
-const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118);
-const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068);
+// Turned down by as much as the room's lamps, to leave space for the coloured glows.
+const vec3 LAMP_LIGHT = vec3(0.150, 0.138, 0.118) * (22.0 / 25.0);
+const vec3 LIGHT_EVERYWHERE = vec3(0.072, 0.069, 0.068) * (0.28 / 0.3);
 const int BLUR_SAMPLES = 25;
 const vec2 BLUR_SIZE = vec2(0.016, 0.040); // share of the picture; taller, like a wet floor
 
@@ -143,13 +158,27 @@ float blockedBy(vec4 machine, vec2 spot, vec2 toLamp) {
   return max(leave - enter, 0.0) * length(way);
 }
 
+// The neon sign and the screens. Every fade is smooth, so that no glow has an edge.
+vec3 glowAt(vec2 spot) {
+  vec3 glow = neonColour * (1.0 - smoothstep(0.0, 7.0, distance(spot, neonSpot)));
+  for (int i = 0; i < ${rows.length}; i += 1) {
+    vec3 row = screenRows[i];
+    float forwards = (spot.y - row.y) * row.z;
+    // The sideways fades of two rows side by side add up to 1, so no seam shows.
+    float near = (1.0 - smoothstep(0.9, 2.1, abs(spot.x - row.x)))
+      * smoothstep(-0.3, 0.05, forwards) * (1.0 - smoothstep(0.0, 1.3, forwards));
+    glow += (row.z > 0.0 ? frontColour : backColour) * near;
+  }
+  return glow;
+}
+
 vec3 lightAt(vec2 spot) {
   vec2 toLamp = lamp.xz - spot;
   float strength = pow(lamp.y / length(vec3(toLamp, lamp.y)), 1.5);
   for (int i = 0; i < ${machineCount}; i += 1) {
     strength *= 1.0 - smoothstep(0.0, 0.4, blockedBy(machines[i], spot, toLamp));
   }
-  return LIGHT_EVERYWHERE + LAMP_LIGHT * strength;
+  return LIGHT_EVERYWHERE + LAMP_LIGHT * strength + glowAt(spot);
 }
 
 vec3 blurredMirror(vec2 spot) {
@@ -240,6 +269,11 @@ function createDotsTexture({ columns, rows, dots }) {
   return texture;
 }
 
+function screenRow({ block, side, x }, machines) {
+  const { top, depth } = machines.find(({ name }) => name === block);
+  return side === 'front' ? new Vector3(x, top + depth, 1) : new Vector3(x, top, -1);
+}
+
 export function createFloorSurface(room, picture, messPicture, camera) {
   const { width, depth, machines } = room;
   const mesh = new Reflector(new PlaneGeometry(width, depth), {
@@ -261,6 +295,11 @@ export function createFloorSurface(room, picture, messPicture, camera) {
         },
         machineHeight: { value: tuning.machineHeight },
         isLit: { value: true },
+        neonSpot: { value: new Vector2(width / 2, 0.7) },
+        neonColour: { value: new Color(neonGlow.colour).multiplyScalar(neonGlow.strength) },
+        screenRows: { value: rows.map((row) => screenRow(row, machines)) },
+        frontColour: { value: new Color(screenGlows.front).multiplyScalar(screenStrength) },
+        backColour: { value: new Color(screenGlows.back).multiplyScalar(screenStrength) },
       },
       vertexShader,
       fragmentShader: fragmentShader(machines.length),
