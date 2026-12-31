@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test --experimental-test-coverage --test-coverage-include-all --test-coverage-include='src/**' --test-coverage-exclude='src/browser/controls.js' --test-coverage-exclude='src/browser/picture.js' --test-coverage-exclude='src/browser/floor-surface.js' --test-coverage-exclude='src/browser/raccoon-shape.js' --test-coverage-exclude='src/browser/screen-text.js' --test-coverage-exclude='src/browser/sound.js' --test-coverage-exclude='src/browser/room-details.js' --test-coverage-exclude='src/browser/models.js' --test-coverage-exclude='src/main.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'test/**/*.test.js'"
+    "test": "node --test --experimental-test-coverage --test-coverage-include-all --test-coverage-include='src/**' --test-coverage-exclude='src/browser/controls.js' --test-coverage-exclude='src/browser/picture.js' --test-coverage-exclude='src/browser/floor-surface.js' --test-coverage-exclude='src/browser/raccoon-shape.js' --test-coverage-exclude='src/browser/screen-text.js' --test-coverage-exclude='src/browser/sound.js' --test-coverage-exclude='src/browser/room-details.js' --test-coverage-exclude='src/browser/models.js' --test-coverage-exclude='src/browser/machines.js' --test-coverage-exclude='src/main.js' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'test/**/*.test.js'"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

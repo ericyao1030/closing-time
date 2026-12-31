@@ -1,5 +1,6 @@
 import { canHoldPointer, createControls, hasMouse } from './browser/controls.js';
 import { createFloorSurface, lightFloor, resizeFloorSurface, updateFloorSurface } from './browser/floor-surface.js';
+import { createMachines, drawMachines } from './browser/machines.js';
 import { loadModels } from './browser/models.js';
 import {
   canDraw, createPicture, drawPicture, lightRoom, pictureSize, resizePicture,
@@ -56,7 +57,7 @@ function cannotPlay(message) {
   showBroken(message);
 }
 
-function startGame() {
+function startGame(meshes) {
   const holder = document.getElementById('game');
   const input = createInput();
   const mode = speedMode(window.location.search);
@@ -109,7 +110,8 @@ function startGame() {
   const surface = createFloorSurface(room, floorPicture, messPicture, picture.camera);
   const raccoonShape = createRaccoonShape();
   const details = createRoomDetails(radioSpot, things);
-  picture.scene.add(surface.mesh, raccoonShape.group, details.group);
+  const machines = createMachines(room, meshes);
+  picture.scene.add(surface.mesh, raccoonShape.group, details.group, machines.group);
 
   resize();
   window.addEventListener('resize', resize);
@@ -194,6 +196,7 @@ function startGame() {
     const floorChanged = fadeFloorPicture(floorPicture, shift.floor, seconds);
     const messChanged = updateMessPicture(messPicture, shift.floor);
     if (floorChanged || messChanged) updateFloorSurface(surface);
+    drawMachines(machines, seconds);
     draw();
     showWords();
 
