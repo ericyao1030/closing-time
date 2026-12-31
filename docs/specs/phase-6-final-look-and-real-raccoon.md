@@ -429,7 +429,7 @@ Everything in the "No" rows is built test first. These matter most:
 - **Innocence:** he looks away from you throughout a crossing and a push. On your patch, his eyes come back to you again and again.
 - **The rules are untouched:** the same recorded nights give the same events at the same times as before.
 - **Smooth movement:** no joint jumps between two pictures, in whole nights with small and large time steps. His steps depend on distance, not time.
-- **The push:** the paw reaches the cup within 0.2 seconds of the push starting, wherever you stand. The cup tips as the rules say, so it has barely moved by then.
+- **The push:** the paw is on the cup before it starts to tip. Only when you have walked round behind him may it arrive up to 0.2 seconds late.
 - **Low enough and short enough:** flattened, no point of him is above 0.12. At the end of the squeeze, none is outside the machine.
 - **Eye height:** sitting, his eyes are within 5 cm of 0.45.
 - **His skin:** every point follows one to four joints, and its shares add up to one.
