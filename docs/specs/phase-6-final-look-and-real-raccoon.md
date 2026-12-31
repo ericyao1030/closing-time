@@ -1,5 +1,7 @@
 # Phase 6 spec: final look and real raccoon
 
+**Status:** approved by the owner. Not built yet.
+
 This is the design for phase 6 of `docs/roadmap.md`. It swaps the rough boxes for a finished
 arcade, and gives the raccoon a real body, real movements and an innocent face.
 
