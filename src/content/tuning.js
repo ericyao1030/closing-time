@@ -152,4 +152,29 @@ export const tuning = Object.freeze({
   longestBleepWait: 30, // seconds
   pawGap: 0.3, // metres between pats
   lightsOutFade: 0.5, // seconds
+  moveBlend: 0.15, // seconds for one movement to flow into the next
+  bodyTurnTime: 0.05, // seconds; his body closes about two thirds of a turn in this
+  headTurnLimit: 80 * Math.PI / 180, // radians, each side
+  headNodLimit: 60 * Math.PI / 180, // radians, up and down
+  pupilLimit: 35 * Math.PI / 180, // radians, any way
+  pawCreeps: 0.6, // seconds before the push
+  pawCatchesUp: 0.2, // seconds into the push, if he had to turn round
+  looksRound: 2, // seconds
+  looksAtYou: 1.3, // seconds
+  roundAngle: 40 * Math.PI / 180, // radians to one side of you
+  awayAngle: 70 * Math.PI / 180, // radians from you
+  ceilingAngle: 45 * Math.PI / 180, // radians from you
+  noseUpFor: 1, // metres after a prank
+  trotStride: 0.5, // metres for each whole step of his legs
+  runStride: 0.7, // metres
+  glanceFrom: 0.3, // seconds after the ending starts
+  glanceUntil: 2.3, // seconds
+  lidsDropAt: 3, // seconds
+  lidsDropTake: 0.7, // seconds
+  lidsDropBy: 0.45, // share of his eyes
+  eyeWidth: 0.04, // metres
+  darkEyeWidth: 0.065, // metres
+  perchSetBack: 0.3, // metres further back than the rules sit him, or he would float
+  raccoonScale: 0.145, // metres for each unit in his file
+  coinBlink: 1, // seconds
 });
