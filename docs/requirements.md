@@ -62,6 +62,12 @@ When a fancier feature and a simpler one compete, the simpler one wins.
   behind you]", and a small arrow stays at the screen edge until you look. The
   same arrow points to missed patches.
 
+## The look
+
+A dark, late-night 3D room, more realistic than cartoonish and not too shiny,
+with a small, cute raccoon. The agreed design is in
+`docs/specs/phase-6-final-look-and-real-raccoon.md`.
+
 ## Controls
 
 - Walk with the arrow keys or WASD. Look around with a trackpad or mouse.
@@ -78,8 +84,8 @@ When a fancier feature and a simpler one compete, the simpler one wins.
 - The game teaches one control at a time, on screen, when it is needed.
 - The camera never moves fast or by itself.
 - Escape pauses the night and shows the mouse sensitivity, the volume and the
-  song credits. Switching to another tab pauses it too. Everything stops,
-  including sound, and a click resumes.
+  credits for songs and models. Switching to another tab pauses it too.
+  Everything stops, including sound, and a click resumes.
 - Players cannot get trapped. After about 20 seconds without progress towards
   the next step, a hint appears. It goes away once they make progress.
 
@@ -189,8 +195,6 @@ ideas are in `docs/ideas.md`, except phones and tablets.
 
 ## Still to decide, in the design
 
-- **The look.** It is a dark, late-night 3D room, more realistic than cartoonish
-  and not too shiny, with a small, cute raccoon. The exact look is not agreed.
 - **Where the game is hosted.**
 
 ## Done when

@@ -90,6 +90,15 @@ add to.
 
 - **Room layout:** where the walls, machines, radio, light switch and things to
   notice are. The Player, Raccoon and Picture share it, so they always agree.
+- **Machines:** which cabinet stands where and which game it is, in
+  `src/content/machines.js`. The cabinets' drawing and the floor's coloured
+  light both read it, so they always agree. The rules see only the room
+  layout's plain blocks.
+- **Models:** the ready-made 3D files and their credits, in
+  `src/content/models.js`. Loading and the credits read the same list, so a
+  model cannot be added without its credit.
+- **Raccoon poses:** where his joints are and their angles in each pose, in
+  `src/content/raccoon-poses.js`.
 - **Raccoon tricks:** one entry for each trick, saying when he can do it and
   what happens.
 - **Lines:** the janitor's chatter and the radio host's bits, each with when it
@@ -108,17 +117,46 @@ movement or sound it needs.
 
 | Part | What it does |
 |---|---|
-| **Picture** | Draws the room, the floor, the mop and the raccoon in 3D. Handles the dark ending and his blinking eyes. `src/browser/room-details.js` adds the radio and the things to notice. |
+| **Picture** | Draws the room, the floor, the mop and the raccoon in 3D, including the dark ending and his eyes. `src/browser/machines.js` draws the cabinets, the claw machine and the slush machine, and `src/browser/room-details.js` adds the radio and the things to notice. |
 | **Sound plan** | `src/game/sound-plan.js` works out what should be heard now: how loud, from which side, what is being said and which short sounds just happened. It needs no browser, so it can be tested. |
 | **Mumble** | `src/game/mumble.js` turns a line into syllables, each with a time, length, pitch and mouth shape. |
 | **Sound** | `src/browser/sound.js` plays what the sound plan and Mumble say, and decides nothing itself. The short sounds, hum and mumbles are made in code, and the songs are files. |
 | **On-screen text** | Shows the title, captions, click labels, lessons, hints, arrow, pause screen and ending. What the words say during the night is decided in `src/game/screen-words.js`, so it can be tested. |
+
+### Drawing the raccoon
+
+A **model** is a ready-made 3D shape in a file. Ours is one solid piece, so the
+code gives him a **skeleton** (joints inside him, which the shape bends around).
+Every decision about how he looks is made in `src/game/`, where it can be tested
+without a browser. Each picture goes through these steps:
+
+| Step | What it decides |
+|---|---|
+| **His look**, `src/game/raccoon-look.js` | Where he is, which movement he is in, how far through it, where he looks, where his cups are and how far his eyelids are down. It remembers nothing. |
+| **His moves**, `src/game/raccoon-moves.js` | The angle of every joint and where his pupils point, flowing from one movement to the next. It alone remembers the last picture, and is handed the seconds passed, so that with none he does not move. Each new night starts a new one. |
+| **His skeleton**, `src/game/raccoon-skeleton.js` | Puts the joints at those angles. His moves use it too, to aim his head and eyes. |
+| **His shape**, `src/browser/raccoon-shape.js` | Draws him, his eyes and his cups. It decides nothing about his behaviour. |
+
+His **skin** (which joints each point of the shape follows, and how much) is
+worked out once, by `src/game/raccoon-skin.js`, when his shape is first made.
+
+### Lights out
+
+One function, `lightRoom` in `src/browser/picture.js`, makes the room dark. It
+goes through everything in the room, hides the lamps and paints every surface
+black, except what is marked to stay lit: his eyes and pupils. A part added later
+is therefore dark without being told. Black things still hide what is behind
+them. The floor works out its own light, so it turns itself black.
 
 ### Connecting parts
 
 - **Controls** turn keys, clicks and pointer movement into simple wishes, such
   as "walk forward" or "click". They know which keys were pressed, not what they
   mean for the story.
+- **Loading** comes first. `src/main.js` checks that the browser can run the
+  game, loads the models with `src/browser/models.js`, and only then starts it.
+  A browser that cannot play fetches no model. A model that does not load stops
+  the game with a message naming the file.
 - **The game loop** passes time and wishes to the rules, then lets the picture,
   sound and text catch up. It also starts, pauses and restarts the night.
 - **Sound** is set up in the first click that starts the shift, because browsers
@@ -172,14 +210,10 @@ has accepted this. The packed game is ordinary files, so it can be moved.
 
 ### The raccoon model
 
-We look for a free, ready-made 3D model for **no more than half a day**. The
-owner sees the candidates before one is chosen. Its licence must allow use in a
-public game, and any credit it asks for must be given. Simple movements are fine
-where the model lacks one.
-
-If nothing suits, we build him in code from simple shapes. He would look more
-like a toy. Either way his behaviour stays in the rules, so only the Picture
-changes.
+He is a free, ready-made model, credited on the pause screen.
+`docs/raccoon-model.md` records which one and why. It came with no joints or
+movements, so the code adds them. His behaviour stays in the rules, so another
+model would not change them.
 
 ### Voices and songs
 
@@ -256,6 +290,5 @@ We compared three ways to build the game, and the owner chose the first.
 
 ## Left for the detailed design
 
-- The look of the room.
 - Tuning numbers. `docs/specs/phase-1-setup-and-mopping.md` sets the size of the
   floor squares and the first mopping numbers.

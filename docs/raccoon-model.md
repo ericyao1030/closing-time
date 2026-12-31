@@ -12,16 +12,20 @@ looks the most like a real raccoon.
 | File | `https://static.poly.pizza/095631ce-33ac-4a38-8ad2-e276f5cc80bd.glb` |
 | Licence | Creative Commons Attribution 3.0, checked on that page. It allows use in a public game, and changes, if we give credit |
 | Credit | "Raccoon" by Poly by Google (poly.pizza), changed for this game. Licensed under Creative Commons: By Attribution 3.0, `https://creativecommons.org/licenses/by/3.0/` |
-| Size | 1.9 MB as downloaded, nearly all of it the picture painted on his fur |
+| Size | 1.9 MB as downloaded, nearly all of it the picture painted on his fur. The game's copy, `public/models/raccoon.glb`, is 128 KB, with that picture shrunk to 512 dots across |
 | Shape | One solid piece of 1,172 triangles, standing on four legs |
 | Movements | None, and no joints to move |
 
-## What we must add
+## What we added
 
-- **Joints and every movement.** A throwaway test added joints in code and could
-  make him trot, sit, stare, push a cup and flatten himself.
+The file's shape is unchanged, with no joints or movements inside. The game adds
+these as it runs. `docs/architecture.md` says which part does what.
+
+- **Joints and every movement,** so that he can trot, sit, stare, push a cup and
+  flatten himself.
 - **Eyes.** His own are small and dark, so nobody could see him stare, and he
-  would vanish in the dark ending.
+  would vanish in the dark ending. Ours are bright, with pupils and eyelids that
+  move.
 
 ## What we turned down
 

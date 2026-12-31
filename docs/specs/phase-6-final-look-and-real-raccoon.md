@@ -1,6 +1,6 @@
 # Phase 6 spec: final look and real raccoon
 
-**Status:** approved by the owner. Not built yet.
+**Status:** approved by the owner.
 
 This is the design for phase 6 of `docs/roadmap.md`. It swaps the rough boxes for a finished
 arcade, and gives the raccoon a real body, real movements and an innocent face.
@@ -153,6 +153,9 @@ They keep their places and their meaning. Only how they are drawn changes.
   move the drawing to the surface. Do not change the positions in `src/content/room.js`, which the rules use.
 - **The high scores are now that machine's own screen,** still ten rows of RAC and readable from 2 metres.
 - **Sticky notes must look yellow.** In the mockup, light from the screens turned them green.
+- **The two notes on cabinets are drawn 0.08 lower** than their height in `src/content/room.js`, flat on the glass. At 1.5 high, a note would poke into the
+  sign above the screen. Only the drawing moves. **(ours)**
+- **The radio stands on a small shelf. (ours)** The cabinet's side is only about 0.1 wide at that height and the radio is 0.36, so without one it seems to float.
 - **The radio and the light switch** stay on the ends of their rows, and must still be easy to find.
 
 ## The raccoon
@@ -177,6 +180,10 @@ skeleton: joints inside him, with each point of his skin following the nearest o
 | Back legs, lower | Upper | ±0.5, 0.55, -1.15 |
 | Tail, three parts | Hips, then each other | (0, 2.2, -1.75), (0, 1.5, -2.05), (0, 0.9, -2.25) |
 
+**One more joint, the neck,** hangs from the chest at the same place as the head, and the head hangs from it. **(ours)** It cancels the lean of the hips and chest,
+so the head only has to turn and nod, and can point at you however his body leans. No skin follows it.
+The head's 5 and 56 degrees in the table below are therefore not used.
+
 **Starting angles, from the mockup.** In degrees, about the side-to-side line unless it says otherwise. They are a guide to match by eye.
 
 | Joint | Trotting | Sitting | Flat |
@@ -200,6 +207,8 @@ glowing cream balls, `#fff1c4`, about 4 cm across, with dark pupils that can mov
 - **They are always fully bright,** so his stare shows in a dark corner.
 - **When he sits, they must be within 5 cm of 0.45 above his seat.** The rules use that height to know whether you
   can see them in the dark.
+- **On top of a machine, he sits up taller when you are close below. (ours)** Bending his head down to you drops his eyes, so he stretches upwards to keep them
+  at 0.45: up to 40% taller if you were straight below him, and hardly at all from across the room.
 
 ### How he behaves
 
@@ -223,6 +232,13 @@ Then he looks away while he does it, as if it has nothing to do with him.
 | Somewhere silly | Sits | At you. In a corner, at the wall |
 | In the Slush | Sits | At you, whatever you do |
 | On the cabinet | Sits, head tilted down to you | At you, for the rest of the night |
+
+**On top of a machine as a joke, he is drawn 0.3 further back,** in the middle of the top. **(owner)** The rules sit him 0.2 from the front edge, but the
+cabinets' flat tops only start 0.35 back, so he would float in front of the name sign. No rule or test changes. Rejected: stretching every sign forward, or adding a
+ledge along every row.
+
+**His popcorn is carried further ahead than his drink,** 0.445 in front of his middle instead of 0.3, so that the bucket's rim meets his teeth. **(ours)** The bucket
+is so wide that, held where the drink is, it sat under his chin, and no nod of his head could bring the rim to his mouth.
 
 **The push is only half a second,** and we do not make it longer, because that would change a rule. So the joke is
 spread over the moments around it: **(ours)**
@@ -255,6 +271,9 @@ while his head hardly moves. This repeats until he goes. He starts with his eyes
 In the Slush and for the rest of the night, his fur is bright blue. His mask and the rings on his tail must still show, so
 that he is plainly the same raccoon. **(ours)** The mockup tinted his own colours with `#3f86ff` and added a faint glow of `#0a2a80`.
 
+The game keeps that tint, but its glow is `#2a60ff`, shone through the picture painted on him. **(ours)** The mockup's flat glow lit dark and pale fur alike, and washed out
+his mask and rings.
+
 ## The dark ending
 
 **Black except for his eyes, and his eyes react. (owner)**
@@ -273,8 +292,11 @@ that he is plainly the same raccoon. **(ours)** The mockup tinted his own colour
 
 - **The pupils show in the dark.** Without them he cannot glance at anything.
 - **His eyes are bigger in the dark,** about 6.5 cm across. In the mockup, his normal eyes looked like two specks.
+- **In the dark, his eyes also sit a little further forward and apart. (ours)** Each moves 2.9 cm forward, 1.5 cm up and 1.5 cm outwards. Where they are in the
+  light, his muzzle and brow cut off their lower inner corners, which made them an angry shape. Black on black, nobody can see that they have left his face.
 - **His head tilts down to you.** He sits above you, and without this his own face hides half of each eye.
-- **When his eyes narrow, the lids come down from above,** which looks unimpressed. **(ours)**
+- **When his eyes narrow, the lids come mostly from above,** which looks unimpressed. **(ours)** The upper lid does two thirds and the lower lid one third, which
+  matches [dark-half-closed](phase-6-pictures/dark-half-closed.jpg). With the upper lid alone, it cut off the top of his pupil, and each eye looked like a "u".
 - **Everything else is truly black:** screens, neon, tanks, radio, machine names and floor. Each still hides what is behind it, so his eyes never show
   through a wall or the back of his head.
 - **The rules decide when he blinks,** as now. The glance and the half-closed eyes are only drawn, and change nothing about when the night ends.
@@ -385,6 +407,16 @@ This is done once, and the finished files are committed. The tools are not part 
   starts, as the mockup did, so that a name stays a one-line change.
 - **Raccoon:** keep the shape and shrink the picture.
 - **Write what was done in this spec,** as phase 5 did for the songs.
+
+#### What was done to the files: raccoon
+
+`public/models/raccoon.glb` is the download in `docs/raccoon-model.md` with only its picture changed. Its page still said Creative Commons Attribution when we
+downloaded it.
+
+- **Picture:** shrunk from 2,048 dots across to 512 and saved as a JPEG at quality 85, 46 KB instead of 1.8 MB. His mask, face stripes and tail rings stay clear.
+  Some faint pale lines no longer show.
+- **File:** 128 KB instead of 1.9 MB.
+- **Shape:** unchanged, 1,172 triangles, with no joints or movements inside. The game adds those as it runs, and draws the eyes.
 
 #### What was done to the files: cabinets
 
