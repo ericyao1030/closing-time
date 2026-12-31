@@ -32,6 +32,7 @@ export function showSessionText(text) {
   title.textContent = text.title;
   prompt.textContent = text.prompt;
   screen.hidden = !text.prompt;
+  screen.classList.toggle('paused', text.slider);
   lookBox.hidden = !text.slider;
   controls.hidden = !text.slider;
   creditsBox.hidden = !text.slider;
@@ -52,6 +53,7 @@ export function showScreenWords(screenWords, isPlaying) {
 
   wordsBox.hidden = !isPlaying;
   caption.textContent = screenWords.caption;
+  caption.dataset.speaker = screenWords.speaker ?? '';
   line.textContent = screenWords.line;
   label.textContent = screenWords.label;
   arrow.hidden = !screenWords.arrow;
@@ -91,15 +93,24 @@ export function showNoSound() {
   volumeBox.hidden = true;
 }
 
-// Takes what credits gives.
-export function showCredits(credits) {
+// Takes what credits gives, for the songs and then for the models.
+export function showCredits(music, models) {
   creditsBox.replaceChildren(
-    paragraph(words.page.music),
+    creditList(words.page.music, music),
+    creditList(words.page.models, models),
+  );
+}
+
+function creditList(heading, credits) {
+  const list = document.createElement('div');
+  list.append(
+    paragraph(heading, 'heading'),
     ...credits.flatMap(({ title, licence }) => [
       paragraph(title),
       ...licence.map((text) => paragraph(text, 'licence')),
     ]),
   );
+  return list;
 }
 
 function paragraph(text, kind = '') {

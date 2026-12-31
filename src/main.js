@@ -118,7 +118,7 @@ function startGame(meshes) {
   resize();
   window.addEventListener('resize', resize);
   showReadout();
-  showCredits(credits(songs));
+  showCredits(credits(songs), credits(models));
   showSessionText(sessionText(session));
 
   function newShift(lessonsDone) {
