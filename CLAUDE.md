@@ -55,7 +55,7 @@ before the code it checks. For every feature and bug fix, use
   any decision they make into tested code.
 - Never leave out a file or line just to reach 100%. Coverage shows that code
   ran, not that it is right, so every test must check a result.
-- Eight files are left out, in the `npm test` command in `package.json`:
+- Nine files are left out, in the `npm test` command in `package.json`:
 
   | File | Why it cannot run in the tests |
   |---|---|
@@ -66,7 +66,8 @@ before the code it checks. For every feature and bug fix, use
   | `src/browser/screen-text.js` | Needs the page |
   | `src/browser/sound.js` | Needs real sound |
   | `src/browser/room-details.js` | Needs 3D |
-  | `src/main.js` | Joins the seven above and runs on the browser's frame timer, which calls the game before each new picture |
+  | `src/browser/models.js` | Needs to fetch and unpack 3D files |
+  | `src/main.js` | Joins the eight above and runs on the browser's frame timer, which calls the game before each new picture |
 
 **Checking by hand and reporting**
 

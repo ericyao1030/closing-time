@@ -1,5 +1,6 @@
 import { canHoldPointer, createControls, hasMouse } from './browser/controls.js';
 import { createFloorSurface, lightFloor, resizeFloorSurface, updateFloorSurface } from './browser/floor-surface.js';
+import { loadModels } from './browser/models.js';
 import {
   canDraw, createPicture, drawPicture, lightRoom, pictureSize, resizePicture,
 } from './browser/picture.js';
@@ -10,6 +11,7 @@ import {
 } from './browser/screen-text.js';
 import { brokenSongs, createSound, playSound } from './browser/sound.js';
 import { lines } from './content/lines.js';
+import { models } from './content/models.js';
 import { places, radioSpot, room, things } from './content/room.js';
 import { songs } from './content/songs.js';
 import { sillyPlaces, tricks } from './content/tricks.js';
@@ -44,7 +46,8 @@ if (!hasMouse()) {
 } else if (!canHoldPointer()) {
   cannotPlay("This browser can't hold the pointer, which the game needs. Try an up-to-date Chrome, Edge, Safari or Firefox on a laptop or desktop.");
 } else {
-  startGame();
+  // A failed load is not caught here, so that the page's own script shows it.
+  loadModels(models).then(startGame);
 }
 
 function cannotPlay(message) {
