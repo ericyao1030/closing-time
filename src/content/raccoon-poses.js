@@ -35,6 +35,8 @@ export const joints = freeze([
 
 export const eyePlaces = freeze([[0.27, 2.63, 2.02], [-0.27, 2.63, 2.02]]);
 export const pawPlaces = freeze({ left: [0.5, 0.15, 1], right: [-0.5, 0.15, 1] });
+// Where each kind of paw begins and ends, along z.
+export const soles = freeze({ front: [0.57, 1.13], back: [-1.2, -0.6] });
 
 // In metres, unlike the rest.
 export const cups = freeze({
@@ -55,13 +57,14 @@ function pose(degrees, { hipsAt = [0, 1.9, -1], squash = [1, 1, 1] } = {}) {
 }
 
 // Both sides alike. Outwards is about z, so it is mirrored on his right.
-const front = (upper) => ({ frontLeftUpper: [upper, 0, 0], frontRightUpper: [upper, 0, 0] });
-const back = (upper, lower = 0, outwards = 0) => ({
-  backLeftUpper: [upper, 0, outwards],
-  backRightUpper: [upper, 0, -outwards],
-  backLeftLower: [lower, 0, 0],
-  backRightLower: [lower, 0, 0],
+const both = (end) => (upper, lower = 0, outwards = 0, lowerOutwards = 0) => ({
+  [`${end}LeftUpper`]: [upper, 0, outwards],
+  [`${end}RightUpper`]: [upper, 0, -outwards],
+  [`${end}LeftLower`]: [lower, 0, lowerOutwards],
+  [`${end}RightLower`]: [lower, 0, -lowerOutwards],
 });
+const front = both('front');
+const back = both('back');
 const tail = (first, second = 0, third = 0) => ({ tail1: first, tail2: second, tail3: third });
 
 // The legs' swing, the bob and the sway of his tail are added as he moves.
@@ -69,25 +72,72 @@ const trotting = tail([35, 0, 0], [12, 0, 0], [0, 0, 0]);
 
 export const poses = freeze({
   trot: pose(trotting),
-  run: pose(trotting, { hipsAt: [0, 1.55, -1] }),
+  // Low, with his legs apart and bent, and his tail streaming behind.
+  run: pose({
+    ...front(20, -20, 45, -45), ...back(-20, 20, 45, -45), ...tail([65, 0, 0], [8, 0, 0], [0, 0, 0]),
+  }, { hipsAt: [0, 1.6, -1] }),
   sit: pose({
-    hips: [-50, 0, 0],
-    chest: [-8, 0, 0],
-    ...front(56),
-    frontLeftLower: [2, 0, 0],
-    frontRightLower: [2, 0, 0],
-    ...back(-28, 76, 12),
-    // Turning about y curls it round to one side of him.
-    ...tail([95, 50, 0], [5, 28, 0], [0, 28, 0]),
-  }, { hipsAt: [0, 0.95, -0.6] }),
+    hips: [-36, 0, 0],
+    chest: [1, 0, 0],
+    ...front(23, 19),
+    ...back(-65, 102, 16),
+    // It curls round his right side, along the floor.
+    ...tail([21, 34, -48], [-21, 0, -11], [-30, 0, 0]),
+  }, { hipsAt: [0, 0.87, -0.8] }),
   stand: pose({}),
-  flat: pose({ ...front(-35), ...back(35), ...tail([70, 0, 0], [0, 0, 0], [0, 0, 0]) }, { squash: [1, 0.33, 0.6] }),
+  // His legs spread out to the sides, as if he had been rolled flat.
+  flat: pose({
+    ...front(-55, -6, 28), ...back(63, 5, 40), ...tail([35, 0, 0], [-12, 0, 0], [0, 0, 0]),
+  }, { hipsAt: [0, 1.21, -0.75], squash: [1, 0.3, 0.64] }),
   hop: pose({ ...front(-50), ...back(50), ...trotting }),
 });
 
-// One paw pushes: his left, about 85 degrees further forward than it sits.
-const push = { angles: inRadians({ frontLeftUpper: [-85, 0, 0] }) };
-export const reach = freeze({ drink: push, popcorn: push });
+// Added to sitting as his left paw goes to the cup, and `over` as the cup then tips
+// away from it. The cup is out of reach of his arm alone, so he shuffles and leans
+// forward, and the other legs bend to keep their paws where they were.
+function reaching({ hipsBy, hips, chest, arm, forearm, otherArm, otherForearm, backs }) {
+  return {
+    hipsBy,
+    angles: inRadians({
+      hips: [hips, 0, 0],
+      chest: [chest, 0, 0],
+      frontLeftUpper: arm,
+      frontLeftLower: [forearm, 0, 0],
+      frontRightUpper: [otherArm, 0, 0],
+      frontRightLower: [otherForearm, 0, 0],
+      ...back(...backs),
+    }),
+  };
+}
 
-// How far his head nods when he looks ahead.
-export const nose = freeze({ usual: radians(5), up: radians(-25) });
+export const reach = freeze({
+  drink: {
+    ...reaching({
+      hipsBy: [0, 0.26, 0.4], hips: 12, chest: -4, arm: [-46, -5.5, -17.5], forearm: -2.5,
+      otherArm: 14.5, otherForearm: -13, backs: [-3, 8],
+    }),
+    over: reaching({
+      hipsBy: [0, 0.15, 0.34], hips: 13.5, chest: -20, arm: [3.5, -1.5, 0], forearm: 14.5,
+      otherArm: 36.5, otherForearm: -6, backs: [-4, 0],
+    }),
+  },
+  popcorn: {
+    ...reaching({
+      hipsBy: [0, 0.14, 0.09], hips: 5, chest: 4, arm: [-44, -6, -16.5], forearm: -8,
+      otherArm: -2.5, otherForearm: -11, backs: [0.5, -0.5],
+    }),
+    over: reaching({
+      hipsBy: [0, 0.17, 0.45], hips: 11, chest: -13.5, arm: [-2, 1.5, -0.5], forearm: 15.5,
+      otherArm: 30, otherForearm: -14.5, backs: [-4, 9],
+    }),
+  },
+});
+
+// Added in the middle of a hop, so that he goes nose first.
+const tilt = (hips) => ({ hipsBy: [0, 0, 0], angles: inRadians({ hips: [hips, 0, 0] }) });
+export const lean = freeze({ up: tilt(-20), down: tilt(20) });
+
+// How far his head nods when he looks at nothing in particular.
+export const nose = freeze({
+  usual: radians(5), up: radians(-25), down: radians(20), carry: radians(-15), wall: radians(-5),
+});

@@ -169,6 +169,13 @@ export const tuning = Object.freeze({
   noseUpFor: 1, // metres after a prank
   trotStride: 0.5, // metres for each whole step of his legs
   runStride: 0.7, // metres
+  legSwing: 26 * Math.PI / 180, // radians each way, for each leg
+  runSwing: 24 * Math.PI / 180, // radians
+  kneeBend: 22 * Math.PI / 180, // radians, as a leg comes forward
+  hipsBob: 0.12, // in the units of his file
+  tailSway: 10 * Math.PI / 180, // radians each way
+  craneUp: 0.4, // share taller he sits, if you were straight below him
+  nodDownShare: 0.4, // least share of the way down to you; his pupils do the rest
   glanceFrom: 0.3, // seconds after the ending starts
   glanceUntil: 2.3, // seconds
   lidsDropAt: 3, // seconds
