@@ -1,8 +1,9 @@
 import {
-  AmbientLight, BackSide, BoxGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PointLight, RingGeometry, Scene,
-  Vector3, WebGLRenderer,
+  AmbientLight, BackSide, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide,
+  Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera,
+  PlaneGeometry, PointLight, RingGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { rows } from '../content/machines.js';
 import { tuning } from '../content/tuning.js';
 
 // In 3D, the room's y runs along z, and up is y. One unit is one metre.
@@ -11,12 +12,10 @@ import { tuning } from '../content/tuning.js';
 // Lights stay on layer 0. The camera sees both layers, so they still light the mop.
 const mopLayer = 1;
 const headHeight = 0.09;
-// Only a few machines glow, so the wet floor has something to reflect.
-const screenColours = {
-  'back wall machines': '#1f8f96',
-  'back left aisle machines': '#7a3fa0',
-  'front right aisle machines': '#a8702a',
-};
+const rowColours = { front: '#48b8d0', back: '#c060c0' }; // by which wall the screens face
+// Unlit, so that no lamp or glow can show what it covers. Both sides, because the
+// walls are seen from inside their box.
+const black = new MeshBasicMaterial({ color: '#000000', side: DoubleSide });
 
 export function canDraw() {
   return Boolean(document.createElement('canvas').getContext('webgl2'));
@@ -34,22 +33,44 @@ export function createPicture(holder, room, places, onLost) {
 
   const scene = new Scene();
   const mop = createMop();
-  const sign = createSign(room);
-  const lights = createLights(room);
-  const lightSwitch = createSwitch(places.lightSwitch);
-  const machines = room.machines.map(createMachine);
-  scene.add(createShell(room), createDoor(room), sign, ...lights, lightSwitch, ...machines.flat(), mop.group);
+  scene.add(
+    createShell(room), createDoor(room), createSign(room), ...createLights(room),
+    createSwitch(places.lightSwitch), mop.group,
+  );
 
-  // Whatever still shows with no light on it: the lights, and all that glows or
-  // is unlit. After its body, each machine has only such parts.
-  const glowing = [sign, ...lights, lightSwitch, ...machines.flatMap(([, ...rest]) => rest)];
-
-  return { scene, camera, renderer, mop, glowing, chip: chipName(renderer.getContext()) };
+  // What lights out has changed, so that lights on can put it back.
+  const covered = { materials: new Map(), lights: [] };
+  return { scene, camera, renderer, mop, covered, chip: chipName(renderer.getContext()) };
 }
 
-// The rest stays in place, black, so that it still hides what is behind it.
-export function lightRoom({ glowing }, isLit) {
-  for (const thing of glowing) thing.visible = isLit;
+// In the dark, everything stays in place but black, so that it still hides what is
+// behind it. Going through the whole scene each time means no part can be forgotten,
+// even one that was added or given its colour back since the last picture.
+export function lightRoom({ scene, covered }, isLit) {
+  if (isLit) uncover(covered);
+  else scene.traverse((thing) => cover(covered, thing));
+}
+
+function cover({ materials, lights }, thing) {
+  if (thing.isLight && thing.visible) {
+    thing.visible = false;
+    lights.push(thing);
+  }
+  if (!thing.isMesh || thing.userData.staysLit || thing.material === black) return;
+  // The floor works out its own light, and turns itself black.
+  if (thing.material.isShaderMaterial) return;
+  materials.set(thing, thing.material);
+  thing.material = black;
+}
+
+function uncover({ materials, lights }) {
+  for (const light of lights) light.visible = true;
+  lights.length = 0;
+  for (const [mesh, material] of materials) {
+    // Something else may already have given it its colour back.
+    if (mesh.material === black) mesh.material = material;
+  }
+  materials.clear();
 }
 
 export function drawPicture(picture, player, mop) {
@@ -79,8 +100,8 @@ function chipName(gl) {
 
 // Walls and ceiling: one box seen from inside.
 function createShell({ width, depth }) {
-  const wall = new MeshLambertMaterial({ color: '#8c857b', side: BackSide });
-  const ceiling = new MeshLambertMaterial({ color: '#7d776e', side: BackSide });
+  const wall = new MeshLambertMaterial({ map: paint(1536, 512, paintWall), side: BackSide });
+  const ceiling = new MeshLambertMaterial({ map: paint(1536, 1152, paintCeiling), side: BackSide });
   // In a box's order of sides, the fourth is the bottom. The floor is drawn
   // elsewhere, so that side is left open.
   const shell = new Mesh(
@@ -91,32 +112,179 @@ function createShell({ width, depth }) {
   return shell;
 }
 
+// Paints a picture once, on a canvas of the size given.
+function paint(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d'), width, height);
+  const picture = new CanvasTexture(canvas);
+  picture.colorSpace = SRGBColorSpace;
+  picture.anisotropy = 8; // stays sharp when seen from a low angle
+  return picture;
+}
+
+// From 0 to 1, looks random, but the same each time, so the room never changes.
+function uneven(number) {
+  const mixed = Math.sin(number * 12.9898 + 4.1) * 43758.5453;
+  return mixed - Math.floor(mixed);
+}
+
+// Pale plaster with stains run down it, a rail 1 metre up, and dark paint below.
+function paintWall(pen, width, height) {
+  const metre = height / tuning.wallHeight;
+  const railTop = height - metre;
+  pen.fillStyle = '#90806e';
+  pen.fillRect(0, 0, width, height);
+  for (let stain = 0; stain < 90; stain += 1) {
+    const length = (0.3 + 0.7 * uneven(stain + 0.3)) * railTop;
+    const fade = pen.createLinearGradient(0, 0, 0, length);
+    const colour = uneven(stain + 0.7) < 0.7 ? '62, 44, 30' : '190, 168, 138';
+    fade.addColorStop(0, `rgba(${colour}, ${0.08 + 0.16 * uneven(stain + 0.5)})`);
+    fade.addColorStop(1, `rgba(${colour}, 0)`);
+    pen.fillStyle = fade;
+    pen.fillRect(uneven(stain) * width, 0, 6 + 40 * uneven(stain + 0.9), length);
+  }
+
+  pen.fillStyle = '#3d3740';
+  pen.fillRect(0, railTop, width, metre);
+  for (let scuff = 0; scuff < 30; scuff += 1) {
+    pen.fillStyle = `rgba(20, 16, 18, ${0.1 + 0.2 * uneven(scuff + 0.4)})`;
+    const top = railTop + (0.3 + 0.7 * uneven(scuff + 0.6)) * metre;
+    pen.fillRect(uneven(scuff) * width, top, 10 + 60 * uneven(scuff + 0.8), 3);
+  }
+  pen.fillStyle = '#1c181c'; // along the floor
+  pen.fillRect(0, height - 0.1 * metre, width, 0.1 * metre);
+
+  pen.fillStyle = '#6b4c36';
+  pen.fillRect(0, railTop, width, 0.05 * metre);
+  pen.fillStyle = '#2a1a14'; // its shadow, so it seems to stand out
+  pen.fillRect(0, railTop + 0.05 * metre, width, 0.02 * metre);
+}
+
+function paintCeiling(pen, width, height) {
+  const tile = width / 16; // 0.75 metres
+  for (let across = 0; across < 16; across += 1) {
+    for (let down = 0; down * tile < height; down += 1) {
+      const pale = 96 + 14 * uneven(across * 31 + down);
+      pen.fillStyle = `rgb(${pale}, ${pale * 0.94}, ${pale * 0.86})`;
+      pen.fillRect(across * tile, down * tile, tile, tile);
+    }
+  }
+  paintDampPatch(pen, width * 0.72, height * 0.55, tile * 1.4);
+  pen.fillStyle = '#37312b';
+  for (let line = 0; line <= 16; line += 1) {
+    pen.fillRect(line * tile - 1, 0, 2, height);
+    pen.fillRect(0, line * tile - 1, width, 2);
+  }
+}
+
+// Overlapping rings, each darkest at its rim, as water leaves when it dries.
+function paintDampPatch(pen, x, y, size) {
+  for (let ring = 0; ring < 7; ring += 1) {
+    const middleX = x + (uneven(ring + 0.2) - 0.5) * size;
+    const middleY = y + (uneven(ring + 0.6) - 0.5) * size * 0.7;
+    const radius = size * (0.4 + 0.5 * uneven(ring + 0.8));
+    const stain = pen.createRadialGradient(middleX, middleY, 0, middleX, middleY, radius);
+    stain.addColorStop(0, 'rgba(74, 48, 24, 0.1)');
+    stain.addColorStop(0.9, 'rgba(74, 48, 24, 0.17)');
+    stain.addColorStop(1, 'rgba(74, 48, 24, 0)');
+    pen.fillStyle = stain;
+    pen.fillRect(middleX - radius, middleY - radius, 2 * radius, 2 * radius);
+  }
+}
+
 function createDoor({ door, depth }) {
   const height = 2.1;
   const thickness = 0.04;
-  const mesh = box(door.width, height, thickness, new MeshLambertMaterial({ color: '#4d5a58' }));
+  const mesh = box(door.width, height, thickness, new MeshLambertMaterial({ map: paint(256, 512, paintDoor) }));
   mesh.position.set(door.left + door.width / 2, height / 2, depth - thickness / 2);
   return mesh;
 }
 
-// A plain strip where the sign will go, above the machines.
-function createSign({ width }) {
-  const thickness = 0.04;
-  const strip = box(3, 0.25, thickness, new MeshBasicMaterial({ color: '#e0508a' }));
-  strip.position.set(width / 2, 2.55, thickness / 2);
-  return strip;
+// A frame, two sunk panels, a kick plate and a handle.
+function paintDoor(pen, width, height) {
+  pen.fillStyle = '#5a3826';
+  pen.fillRect(0, 0, width, height);
+  pen.fillStyle = '#4d5a58';
+  pen.fillRect(18, 18, width - 36, height - 18);
+  for (const [top, tall] of [[46, 180], [262, 150]]) {
+    pen.fillStyle = '#2c3534';
+    pen.fillRect(46, top, width - 92, tall);
+    pen.fillStyle = '#445150';
+    pen.fillRect(52, top + 6, width - 98, tall - 6);
+  }
+  pen.fillStyle = '#6c6a62';
+  pen.fillRect(28, height - 72, width - 56, 60);
+  pen.fillStyle = '#1e2423'; // the handle's shadow
+  pen.fillRect(24, 236, 20, 28);
+  pen.fillStyle = '#b8a878';
+  pen.fillRect(22, 232, 18, 26);
 }
 
-function createLights({ width, depth }) {
-  const lamp = new PointLight('#ffe2bd', 25);
+// Unlit, so the letters glow by themselves. The pink on the wall round them comes
+// from a light. The dark board keeps the painted glow from spilling past its edge.
+function createSign({ width }) {
+  const size = { width: 3.3, height: 0.72, thickness: 0.05 };
+  const board = box(size.width, size.height, size.thickness, new MeshBasicMaterial({ color: '#07060a' }));
+  const face = new Mesh(
+    new PlaneGeometry(size.width, size.height),
+    new MeshBasicMaterial({ map: paint(1408, 307, paintSign) }),
+  );
+  face.position.z = size.thickness / 2 + 0.004; // flush with the board, the two would flicker
+  const sign = new Group().add(board, face);
+  sign.position.set(width / 2, 2.62, size.thickness / 2);
+  return sign;
+}
+
+function paintSign(pen, width, height) {
+  pen.fillStyle = '#07060a';
+  pen.fillRect(0, 0, width, height);
+  pen.font = `900 ${height * 0.66}px 'Arial Black', Arial, sans-serif`;
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.lineJoin = 'round';
+  [...'ARCADE'].forEach((letter, index) => {
+    const x = width * (0.105 + index * 0.158);
+    const isDead = index === 3;
+    const stroke = (colour, thickness, glow) => {
+      pen.strokeStyle = colour;
+      pen.lineWidth = thickness;
+      pen.shadowColor = '#ff2a7a';
+      pen.shadowBlur = glow;
+      pen.strokeText(letter, x, height * 0.53);
+    };
+    if (isDead) {
+      stroke('#2e2630', 19, 0);
+      stroke('#453a46', 8, 0);
+      return;
+    }
+    stroke('#ff3d88', 22, 44);
+    stroke('#ff5a9a', 19, 16);
+    stroke('#ffe0ee', 9, 0);
+  });
+}
+
+function createLights({ width, depth, machines }) {
+  const lamp = new PointLight('#ffe2bd', 22);
   lamp.position.set(width / 2, tuning.lampHeight, depth / 2);
   // Stands in for lamplight bouncing off the walls. Without it, every side
   // facing away from the lamp would be pure black.
-  const bounced = new AmbientLight('#ffe9d2', 0.3);
+  const bounced = new AmbientLight('#ffe9d2', 0.28);
+  const neon = new PointLight('#ff4a90', 11, 7);
+  neon.position.set(width / 2, 2.6, 0.7);
   const tubeHeight = tuning.wallHeight - tuning.lampHeight;
   const tube = box(1.4, tubeHeight, 0.2, new MeshBasicMaterial({ color: '#fff0d8' }));
   tube.position.set(width / 2, tuning.wallHeight - tubeHeight / 2, depth / 2);
-  return [lamp, bounced, tube];
+  return [lamp, bounced, neon, tube, ...rows.map((row) => createRowLight(row, machines))];
+}
+
+// The colour that a row of screens throws on whatever is in front of it.
+function createRowLight({ block, side, x }, machines) {
+  const { top, depth } = machines.find(({ name }) => name === block);
+  const light = new PointLight(rowColours[side], 1.1, 3.2);
+  light.position.set(x, 1.3, side === 'front' ? top + depth + 0.45 : top - 0.45);
+  return light;
 }
 
 // A flat box on the side of the machine that faces the left wall. The glow lets
@@ -126,32 +294,6 @@ function createSwitch({ x, y, height }) {
   const mesh = box(thickness, 0.15, 0.15, new MeshLambertMaterial({ color: '#d8d2c2', emissive: '#4a463c' }));
   mesh.position.set(x - thickness / 2, height, y);
   return mesh;
-}
-
-function createMachine({ name, left, top, width, depth }) {
-  const middle = left + width / 2;
-  const body = box(width, tuning.machineHeight, depth, new MeshLambertMaterial({ color: '#454350' }));
-  body.position.set(middle, tuning.machineHeight / 2, top + depth / 2);
-  const gap = createDarkStrip(width, depth);
-  gap.position.set(middle, gap.position.y, top + depth / 2);
-  if (!screenColours[name]) return [body, gap];
-
-  const thickness = 0.02;
-  const screen = box(0.9, 0.55, thickness, new MeshBasicMaterial({ color: screenColours[name] }));
-  screen.position.set(middle, 1.35, top + depth + thickness / 2);
-  return [body, gap, screen];
-}
-
-// Reads as the space underneath, where the raccoon gets in and out.
-function createDarkStrip(width, depth) {
-  const height = 0.12;
-  const proud = 0.005; // flush with the sides, the two would flicker
-  const strip = box(
-    width + 2 * proud, height, depth + 2 * proud,
-    new MeshBasicMaterial({ color: '#08080a' }), // unlit, so no lamp can grey it
-  );
-  strip.position.y = height / 2;
-  return strip;
 }
 
 function box(width, height, depth, material) {

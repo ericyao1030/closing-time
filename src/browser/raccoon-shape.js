@@ -63,6 +63,7 @@ function createRaccoon() {
   const eyes = [-1, 1].map((side) => {
     const eye = new Mesh(eyeShape, eyeMaterial);
     eye.position.set(side * 0.24, 0.1, -0.5);
+    eye.userData.staysLit = true; // when the lights go out
     head.add(eye);
     return eye;
   });

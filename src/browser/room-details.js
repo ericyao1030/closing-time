@@ -45,12 +45,12 @@ export function createRoomDetails(radioSpot, things) {
 
   // Nothing drawn yet, so that the first drawing sets everything.
   const shown = { station: null, crackers: null, isLit: null };
-  return { group, glowing, dial: radio.dial, needle: radio.needle, crackers, shown };
+  return { group, glowing, dialMaterial: radio.dialMaterial, needle: radio.needle, crackers, shown };
 }
 
-export function drawDetails({ glowing, dial, needle, crackers: onDish, shown }, { station, crackers, isLit }) {
+export function drawDetails({ glowing, dialMaterial, needle, crackers: onDish, shown }, { station, crackers, isLit }) {
   if (station !== shown.station) {
-    dial.material.color.set(station === 0 ? dialColours.off : dialColours.on);
+    dialMaterial.color.set(station === 0 ? dialColours.off : dialColours.on);
     needle.position.x = needlePlaces[station];
     shown.station = station;
   }
@@ -97,10 +97,12 @@ function createRadio(glowing) {
   addBox(group, [0.24, 0.07, 0.006], [0, -0.055, 0.123], new MeshLambertMaterial({ color: '#2b2622' }));
   const aerial = addBox(group, [0.008, 0.22, 0.008], [0.14, 0.2, 0.05], faintlyGlowing('#c9ccd0', '#3a3c40'));
   aerial.rotation.z = -0.4;
-  const dial = addBox(group, [0.22, 0.075, 0.006], [0, 0.04, 0.123], new MeshBasicMaterial({ color: dialColours.off }));
+  // Kept, because in the dark the dial wears a black that the whole room shares.
+  const dialMaterial = new MeshBasicMaterial({ color: dialColours.off });
+  const dial = addBox(group, [0.22, 0.075, 0.006], [0, 0.04, 0.123], dialMaterial);
   const needle = addBox(group, [0.008, 0.07, 0.004], [needlePlaces[0], 0.04, 0.129], new MeshBasicMaterial({ color: '#b01818' }));
   glowing.push(body, aerial, dial, needle);
-  return { group, dial, needle };
+  return { group, dialMaterial, needle };
 }
 
 function addDish(group, { crackers }) {
