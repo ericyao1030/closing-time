@@ -386,6 +386,25 @@ This is done once, and the finished files are committed. The tools are not part 
 - **Raccoon:** keep the shape and shrink the picture.
 - **Write what was done in this spec,** as phase 5 did for the songs.
 
+#### What was done to the files: cabinets
+
+The three cabinets are the set's own shapes, made to fit the blocks. The set's page still said CC0 when we downloaded them. A throwaway script did this with Three.js 0.188.
+
+| File in `public/models/` | Made from | Wide, deep, high, in metres | Size |
+|---|---|---|---|
+| `cabinet-standard-deep.glb` | `ArcadeStandardFBX.fbx` | 1.0, 0.8, 1.9 | 11 KB |
+| `cabinet-standard.glb` | `ArcadeStandardFBX.fbx` | 1.0, 0.5, 1.9 | 11 KB |
+| `cabinet-wide.glb` | `WideStandardFBX.fbx` | 1.5, 0.5, 1.9 | 13 KB |
+
+- **Sized** to 1.9 high, with the depth in proportion. The wide one came 0.0008 of its own units shorter than the other, so each is measured by its own height.
+- **Shortened from the back.** Only the points at the very back moved, so the front keeps its shape.
+- **Top made level.** The back edge of the top moved up to 1.9. The seam below it, on the sides, moved up as much.
+- **Wide shelf made level.** Its middle bulged 0.08 forward and would have poked out of the block.
+- **Placed** with the middle of the front edge, on the floor, at zero, facing plus z.
+- **Tidied.** A few triangles with no area were left out: 100 triangles remain in a standard one and 122 in the wide one. Every face is flat, with one direction.
+- **No picture inside.** Where each face sits on the picture is unchanged, and is still measured from the bottom, as in the set. `.glb` files normally measure from the top, so the game's painted
+  pictures must keep Three.js's usual upside-down turn (`flipY` left on).
+
 ### Earlier tests that will change
 
 This design changes what these tests describe, so updating them is not weakening them:
