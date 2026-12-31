@@ -5,9 +5,10 @@ import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
 import { songs } from '../src/content/songs.js';
 import { words } from '../src/content/words.js';
+import { models } from '../src/content/models.js';
 import { screenWords } from '../src/game/screen-words.js';
 import { credits } from '../src/game/screen-words.js';
-import { createTalk, say } from '../src/rules/talk.js';
+import { createTalk, interrupt, say, stepTalk, tune } from '../src/rules/talk.js';
 import { createLessons } from '../src/rules/lessons.js';
 
 // By the door, facing away from the switch, with him nowhere and nothing to say.
@@ -79,11 +80,14 @@ test('only the arrow shows in the dark', () => {
   const shift = newShift('dark');
   Object.assign(shift, { lessons: createLessons(), hint: 'switch', arrow: 'left' });
   say(shift.talk, words.captions.done);
-  assert.deepEqual(screenWords(shift), { caption: '', line: '', label: '', arrow: 'left', report: null });
+  assert.deepEqual(screenWords(shift), {
+    caption: '', speaker: null, line: '', label: '', arrow: 'left', report: null,
+  });
   // Out of the dark, the same things all show.
   shift.night.moment = 'lights';
   assert.deepEqual(screenWords(shift), {
-    caption: words.captions.done, line: words.hints.switch.thisWay, label: '', arrow: 'left', report: null,
+    caption: words.captions.done, speaker: 'janitor', line: words.hints.switch.thisWay, label: '', arrow: 'left',
+    report: null,
   });
 });
 
@@ -95,9 +99,49 @@ test('the report comes at the ending', () => {
   shift.raccoon.shoos = 9;
   const { title, made, cleaned, shooed, worked } = words.ending;
   assert.deepEqual(screenWords(shift), {
-    caption: '', line: '', label: '', arrow: null,
+    caption: '', speaker: null, line: '', label: '', arrow: null,
     report: { title, lines: [[made, 14], [cleaned, 11], [shooed, 9], [worked, 0]] },
   });
+});
+
+test('you can tell whose caption it is', () => {
+  const shift = newShift();
+  const speaker = () => screenWords(shift).speaker;
+  assert.equal(speaker(), null);
+  say(shift.talk, words.captions.done);
+  assert.equal(speaker(), 'janitor');
+
+  // A bit: the host asks, then he answers.
+  shift.talk = createTalk();
+  const bit = { says: ['Is anybody out there?', { janitor: 'No.' }] };
+  stepTalk(shift.talk, { comments: [], bit }, 0);
+  assert.equal(screenWords(shift).caption, 'Radio: Is anybody out there?');
+  assert.equal(speaker(), 'radio');
+  stepTalk(shift.talk, { comments: [], bit: null }, tuning.captionTime);
+  assert.equal(screenWords(shift).caption, 'No.');
+  assert.equal(speaker(), 'janitor');
+
+  for (const caption of [words.radio.tuning[1], words.radio.static]) {
+    shift.talk = createTalk();
+    tune(shift.talk, caption);
+    assert.equal(speaker(), 'radio');
+  }
+  // Brackets alone do not make it the radio's.
+  interrupt(shift.talk, words.crash.here);
+  assert.equal(speaker(), 'janitor');
+});
+
+test('every model is credited', () => {
+  assert.deepEqual(credits(models), [
+    {
+      title: '"Raccoon" by Poly by Google (poly.pizza), changed for this game',
+      licence: [
+        'Licensed under Creative Commons: By Attribution 3.0',
+        'https://creativecommons.org/licenses/by/3.0/',
+      ],
+    },
+    { title: '"Arcade Machine Pack" by BenjaTheMaker (opengameart.org), changed for this game', licence: [] },
+  ]);
 });
 
 test('every song is credited', () => {
