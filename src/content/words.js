@@ -1,5 +1,6 @@
-// The words on the screen, copied from docs/specs/phase-4-a-full-night.md and
-// docs/specs/phase-5-voices-radio-and-sound.md, so that rewording never means hunting through the rules.
+// The words on the screen, copied from docs/specs/phase-4-a-full-night.md,
+// docs/specs/phase-5-voices-radio-and-sound.md and docs/specs/phase-6-final-look-and-real-raccoon.md,
+// so that rewording never means hunting through the rules.
 
 // The hint says it again word for word, so it is written only once.
 const startMopping = 'Click to start mopping';
@@ -57,5 +58,11 @@ export const words = {
     },
     static: '[Radio: just static]',
   },
-  page: { volume: 'Volume', music: 'Music', noSound: "This browser can't play the sound." },
+  page: {
+    volume: 'Volume',
+    music: 'Music',
+    noSound: "This browser can't play the sound.",
+    opening: 'Opening up...',
+    models: 'Models',
+  },
 };

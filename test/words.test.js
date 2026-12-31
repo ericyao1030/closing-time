@@ -54,6 +54,12 @@ test('the words match the spec', () => {
       },
       static: '[Radio: just static]',
     },
-    page: { volume: 'Volume', music: 'Music', noSound: "This browser can't play the sound." },
+    page: {
+      volume: 'Volume',
+      music: 'Music',
+      noSound: "This browser can't play the sound.",
+      opening: 'Opening up...',
+      models: 'Models',
+    },
   });
 });
