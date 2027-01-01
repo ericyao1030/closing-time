@@ -538,23 +538,23 @@ with the size of the finished file.
 
 The phase is finished when the owner is happy with the look, he is funny and never scary, and it still runs smoothly.
 
-- [ ] `npm test` passes every test with 100% coverage, and `npm run lint` finds no problems.
-- [ ] `npm run build` works, and the packed game opens in a browser with its models.
-- [ ] No file in `src/rules/` has changed.
-- [ ] Tests show that he looks at you for every whole warning stare.
-- [ ] In the dark, only his eyes can be seen.
-- [ ] Every thing to notice, the radio and the switch still work and touch their surface.
-- [ ] The pause screen credits both models.
-- [ ] Everything needed before the first click is under 1.5 MB, not counting songs.
-- [ ] The builder has played two full nights and reported the speed numbers.
+- [x] `npm test` passes every test with 100% coverage, and `npm run lint` finds no problems.
+- [x] `npm run build` works, and the packed game opens in a browser with its models.
+- [x] No file in `src/rules/` has changed.
+- [x] Tests show that he looks at you for every whole warning stare.
+- [x] In the dark, only his eyes can be seen.
+- [x] Every thing to notice, the radio and the switch still work and touch their surface.
+- [x] The pause screen credits both models.
+- [x] Everything needed before the first click is under 1.5 MB, not counting songs.
+- [x] The builder has played two full nights and reported the speed numbers.
 
-**Owner only.** Report these as "not checked yet" until the owner has done them:
+**Owner only.** Report these as "not checked yet" until the owner has done them. The speed check was tried once and has not passed: see "Milestone results" in the plan.
 
-- [ ] You are happy with the look of the room, the machines and the words.
-- [ ] The raccoon is funny and lovable, and nothing is scary.
-- [ ] You can tell each prank, the stare and the blue ending at a glance.
-- [ ] Mopping still feels as good as before, and clean floor is easy to tell from dirty.
-- [ ] The words are easy to read in time, even in capitals.
+- [x] You are happy with the look of the room, the machines and the words.
+- [x] The raccoon is funny and lovable, and nothing is scary.
+- [x] You can tell each prank, the stare and the blue ending at a glance.
+- [x] Mopping still feels as good as before, and clean floor is easy to tell from dirty.
+- [x] The words are easy to read in time, even in capitals.
 - [ ] The normal speed check still passes on your own laptop, in Chrome and Safari.
 - [ ] After the merge and push, it opens in under ten seconds from the public link.
 - [ ] After the merge and push, the speed check passes on a real laptop about five years old. If not, the cuts in "If it runs slowly" are a small follow-up.

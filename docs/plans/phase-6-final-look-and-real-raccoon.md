@@ -54,8 +54,8 @@ The main session ticks a wave here, in that wave's last commit. **The first unti
 - [x] Wave 4: drawing the raccoon, the things to notice
 - [x] Wave 5: the style of the words, whole-night tests, docs
 - [x] Wave 6: matching by eye, the speed check and fixes
-- [ ] Owner's checks passed
-- [ ] Milestone gate
+- [ ] Owner's checks passed. **Checks 1 to 5 passed. Check 6, speed, has not,** and the owner chose to move on without running it again
+- [ ] Milestone gate. **Everything the builder can check has passed.** It stays unticked because of check 6. See "Milestone results"
 
 ## Tasks and waves
 
@@ -829,15 +829,15 @@ If the owner wants changes, treat them as wave 6 fixes and run the gate again.
 
 ## Checks for the owner
 
-**Status: not checked yet.** Only the owner can tick these. Close other programs and plug the laptop in first.
+**Status: 1 to 5 passed, 6 has not passed, 7 and 8 not checked yet.** Only the owner can tick these. Close other programs and plug the laptop in first.
 
 **To start:** open Terminal, go to the worktree folder, run `npm run build` and then `npx vite preview`. Open the address it prints in Chrome. Press Ctrl+C in Terminal when you have finished.
 
-- [ ] **1. The look.** Click to start and walk one slow lap of the room. Are you happy with the light, the walls, the machines and the sign? Press Escape: are you happy with the words, and can you see a credit for the raccoon and for the arcade machines?
-- [ ] **2. The raccoon.** Play a whole night. Is he funny and lovable? Was anything scary, above all the dark at the end?
-- [ ] **3. At a glance.** In the same night, could you tell straight away: when he was warning you with his stare, when he crossed your clean streak, when he pushed a cup, when he sat on your patch, and that he was blue at the end?
-- [ ] **4. Mopping.** Mop for two minutes in the middle, then under the neon at the back. Does it feel as good as before? Can you always tell clean floor from dirty?
-- [ ] **5. Reading.** Turn the radio to the talk show. Can you read every caption in time, even in capitals?
+- [x] **1. The look.** Click to start and walk one slow lap of the room. Are you happy with the light, the walls, the machines and the sign? Press Escape: are you happy with the words, and can you see a credit for the raccoon and for the arcade machines?
+- [x] **2. The raccoon.** Play a whole night. Is he funny and lovable? Was anything scary, above all the dark at the end?
+- [x] **3. At a glance.** In the same night, could you tell straight away: when he was warning you with his stare, when he crossed your clean streak, when he pushed a cup, when he sat on your patch, and that he was blue at the end?
+- [x] **4. Mopping.** Mop for two minutes in the middle, then under the neon at the back. Does it feel as good as before? Can you always tell clean floor from dirty?
+- [x] **5. Reading.** Turn the radio to the talk show. Can you read every caption in time, even in capitals?
 - [ ] **6. Speed.** Add `?speed` to the end of the address and press Enter. Play for three minutes in a full-screen window, swinging the view fast for ten seconds of it. The box in the corner should show at least 95% of frames on time, at most 1% late, and rules never over 4. Send me the numbers. Do it in Chrome, then
   in Safari.
 
@@ -958,3 +958,30 @@ an earlier build, took 2.7. It sends 375,033 bytes before the first click, about
 - Sound by ear. All four songs start in the packed game, with the sound off.
 - The gap between his teeth and the popcorn was looked at but not measured.
 - Whether it is funny, lovable or scary to a real person, and how mopping feels in the hand.
+
+---
+
+## Milestone results
+
+**In short: everything the builder can check passed, and the owner is happy with the look, the raccoon, the mopping and the
+words. The owner's own speed check has not passed: its one run was held to 30 pictures a second, probably by the browser.**
+
+- **From a clean copy,** `npm ci`, `npm test`, `npm run lint` and `npm run build` all exited with 0: 780 tests, 100% coverage.
+- **The review of the whole branch** found no problems. Nothing in `src/rules/` changed.
+- **The packed game** went from title to ending in 600 seconds with a pretend player, then started a second night, with no console
+  or page errors. All four models showed. Holding the pointer was faked, because Chrome without a window refuses it.
+- **In the dark,** no dot was lit facing the switch or the door. Facing him, only his two eyes were.
+- **The light switch** did not flicker in 4,275 pictures taken on nine slow walks past it.
+
+**Speed on this Mac (M2 Pro), plugged in, 1512x982 at twice the dots, ten seconds of fast turning in each run:**
+
+| Run | Pictures a second | On time | Late | Longest rules |
+|---|---|---|---|---|
+| Chrome without a window | 60 | 100.0% | 0.0% | 2.8 ms |
+| Chrome in its own window, probably covered by another | 120 | 100.0% | 0.0% | 1.3 ms |
+| **The owner's run:** on battery at about 10%, window not full screen | 30 | 0.0% | 3.0% | 3.6 ms |
+
+The likely reason for the owner's 30 is Chrome's Energy Saver, which can slow pages when the battery is low. Turning it on for a test
+gave the same 30 a second and 0.0%. That it was on in the owner's run is a guess. A rerun plugged in would settle it.
+
+**Not checked:** the owner's check 6 in Chrome while plugged in, and in Safari, checks 7 and 8, sound by ear, and Edge and Firefox.
