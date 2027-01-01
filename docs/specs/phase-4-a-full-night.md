@@ -127,8 +127,8 @@ will do:
 - The shoo label **replaces the lighter fur** from phase 3, which was only a stand-in. Remove the
   lighter shade and its test.
 - If both fit, the raccoon wins. A click on the switch never touches the mop, just like a shoo.
-- The switch's own machine counts as in between, so the switch works only from the end it is on. The switch itself
-  is on the machine's surface, and that alone must not hide it.
+- A machine in between blocks the switch. The switch itself is flat on the front wall, and that alone must not
+  hide it.
 - As in phase 3, the game judges a click on the picture you were looking at.
 - The space bar never uses the switch.
 
@@ -238,13 +238,12 @@ limit, the captions or the report.
 
 ## Lights out
 
-- **The switch** is on the left end of the front right aisle machines, right below where he sits. **(owner)** That
-  is (7.0, 6.3), 1.7 metres up. **(ours)** It is a pale box about 0.15 metres across with a small steady glow, so that
-  it can be found.
-- **Why there, and why so high:** the view never moves by itself, so his eyes must be close to what you are
-  already looking at. At ordinary switch height, many players would have his eyes just above the top of the screen.
-- **Standing closer than about 1 metre,** you still have to look up to see him. We accept that: the dark waits for you, and
-  the arrow points up after 3 seconds. The label shows from 2.5 metres, so most people will click from further back.
+- **The switch** is on the front wall, just beyond the door on the side with the handle. **(owner)** That is
+  (6.8, 9.0), 1.3 metres up. **(ours)** It has a small steady glow, so that it can be found. Phase 6 says how it looks.
+- **Why there:** it is where a real light switch would be. Until phase 6 it was on the left end of the front right aisle
+  machines, right below where he sits. The owner saw the finished room and asked for it beside the door instead.
+- **What it costs:** he still sits on those machines, so his eyes are behind you when the lights go out, and you
+  turn round to find him. The dark waits for you, and after 3 seconds the arrow says which way to turn.
 - **Too early:** in any moment before Lights, a click leaves the lights on and he says "Not yet. I'd still have to
   mop it in the dark." If that caption is already showing, another click does nothing.
 - **In the Lights moment:** a click puts everything out at once: the lamp, the light that stands in for bounced
@@ -429,7 +428,7 @@ Every other test must pass unchanged. If one does not, stop and ask.
 | He trots first, with sitting as the backup | Sitting first | Ruining your streak is the better joke. |
 | The arrow helps with the last 3% | Only after 20 seconds stuck | Hunting for one dark stain is dull, just before the best moment. |
 | Slush on a fifth of the floor | A tenth, or two fifths | A tenth is hardly a disaster. Two fifths could feel like a punishment. |
-| The switch below his cabinet | On the wall by the door | You would have your back to his eyes. |
+| The switch on the wall by the door (changed in phase 6) | On the machines, right below him | It is where a real switch would be. You have your back to his eyes, so the arrow helps you turn round. |
 | A shift report | A plain ending | One last laugh, and something to tell a friend. |
 
 ## How we check it

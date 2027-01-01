@@ -4,14 +4,14 @@ import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
 import { clickLabel, clickTarget } from '../src/game/clicks.js';
 
-// Left of the switch, turned and tilted straight at it, with him on the floor on the way there.
+// In front of the switch, turned and tilted straight at it, with him on the floor on the way there.
 function shiftAtSwitch({ doing = 'sitting', moment = 'lights' } = {}) {
   const { x, y, height } = places.lightSwitch;
   const tilt = Math.atan2(height - tuning.eyeHeight, 2);
   return {
     room, places,
-    player: { x: x - 2, y, heading: Math.PI / 2, tilt },
-    raccoon: { doing, x: x - 1, y, height: 0, isBlue: false, isTried: false, routes: { room } },
+    player: { x, y: y - 2, heading: Math.PI, tilt },
+    raccoon: { doing, x, y: y - 1, height: 0, isBlue: false, isTried: false, routes: { room } },
     night: { moment },
   };
 }
@@ -23,7 +23,7 @@ test('the raccoon comes first', () => {
 test('then the switch, then the mop', () => {
   const shift = shiftAtSwitch({ doing: 'hidden' });
   assert.deepEqual([clickTarget(shift), clickLabel(shift)], ['switch', 'switch']);
-  shift.player.heading = -Math.PI / 2;
+  shift.player.heading = 0;
   assert.deepEqual([clickTarget(shift), clickLabel(shift)], ['mop', null]);
 });
 

@@ -21,7 +21,7 @@ export function canDraw() {
   return Boolean(document.createElement('canvas').getContext('webgl2'));
 }
 
-export function createPicture(holder, room, places, onLost) {
+export function createPicture(holder, room, onLost) {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.domElement.style.display = 'block'; // inline would leave a strip below it
   renderer.domElement.addEventListener('webglcontextlost', () => onLost());
@@ -34,8 +34,7 @@ export function createPicture(holder, room, places, onLost) {
   const scene = new Scene();
   const mop = createMop();
   scene.add(
-    createShell(room), createDoor(room), createSign(room), ...createLights(room),
-    createSwitch(places.lightSwitch), mop.group,
+    createShell(room), createDoor(room), createSign(room), ...createLights(room), mop.group,
   );
 
   // What lights out has changed, so that lights on can put it back.
@@ -285,15 +284,6 @@ function createRowLight({ block, side, x }, machines) {
   const light = new PointLight(rowColours[side], 1.1, 3.2);
   light.position.set(x, 1.3, side === 'front' ? top + depth + 0.45 : top - 0.45);
   return light;
-}
-
-// A flat box on the side of the machine that faces the left wall. The glow lets
-// you find it in the dim.
-function createSwitch({ x, y, height }) {
-  const thickness = 0.04;
-  const mesh = box(thickness, 0.15, 0.15, new MeshLambertMaterial({ color: '#d8d2c2', emissive: '#4a463c' }));
-  mesh.position.set(x - thickness / 2, height, y);
-  return mesh;
 }
 
 function box(width, height, depth, material) {

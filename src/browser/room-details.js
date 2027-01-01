@@ -1,8 +1,9 @@
 import {
-  BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  PlaneGeometry, SRGBColorSpace,
+  BoxGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial,
+  MeshLambertMaterial, MeshPhongMaterial, PlaneGeometry, Shape, SRGBColorSpace, Vector2,
 } from 'three';
 import { glass } from '../content/machines.js';
+import { tuning } from '../content/tuning.js';
 
 // The radio and the things to notice, fixed to the machines and the room.
 // In 3D, the room's y runs along z, and up is y. One unit is one metre.
@@ -28,10 +29,10 @@ const drawnWithMachines = ['claw machine', 'high scores'];
 const dialColours = { off: '#d8922c', on: '#ffe9ae' };
 const needlePlaces = [-0.105, -0.035, 0.035, 0.105]; // off, then the three stations
 
-export function createRoomDetails(radioSpot, things) {
+export function createRoomDetails(radioSpot, lightSwitch, things) {
   const group = new Group();
   const radio = createRadio();
-  group.add(place(radio.group, radioSpot, right));
+  group.add(place(radio.group, radioSpot, right), place(createSwitch(lightSwitch), lightSwitch, back));
 
   const crackers = [];
   for (const thing of things) {
@@ -118,6 +119,130 @@ function addShelf(group) {
   addBox(group, [0.03, 0.18, 0.015], [0, -0.186, 0.065], wood).rotation.x = 0.8;
 }
 
+// An old metal switch with its pipe. All of it stays still, as the room is black the
+// moment the lever would move.
+function createSwitch({ height }) {
+  const group = new Group();
+  // Shiny, so that the lamp catches its edges. The faint glow lets you find it in the dim.
+  const steel = new MeshPhongMaterial({ color: '#8f8d86', emissive: '#1c1b18', specular: '#55524a', shininess: 30 });
+  const plate = new MeshPhongMaterial({ color: '#cfc7b2', emissive: '#3a362c', specular: '#4a463c', shininess: 40 });
+  const bakelite = new MeshPhongMaterial({ color: '#4a3022', emissive: '#120b07', specular: '#a89c88', shininess: 50 });
+  const dark = new MeshLambertMaterial({ color: '#0e0c0c' });
+
+  addSlab(group, roundedShape(0.09, 0.155, 0.008), 0.046, 0.003, 0, steel);
+  addSlab(group, roundedShape(0.115, 0.18, 0.012), 0.008, 0.003, 0.045, plate);
+  addPicture(group, [0.34, 0.4], 0.002, switchGrime());
+  addPicture(group, [0.108, 0.173], 0.0535, switchFace());
+
+  const collar = roundedShape(0.036, 0.058, 0.007);
+  collar.holes.push(roundedShape(0.017, 0.038, 0.005));
+  addSlab(group, collar, 0.006, 0.002, 0.053, steel);
+  addBox(group, [0.02, 0.042, 0.001], [0, 0, 0.0545], dark);
+  addLever(group, bakelite);
+  addScrew(group, [0, 0.077, 0.053], 0.5, steel, dark);
+  addScrew(group, [0, -0.077, 0.053], -1.1, steel, dark);
+  addSwitchPipe(group, tuning.wallHeight - height, steel, dark);
+  return group;
+}
+
+// Its edge is worked out from the finished size, as a bevel makes a shape bigger.
+function addSlab(group, shape, depth, bevel, behind, material) {
+  const slab = new ExtrudeGeometry(shape, {
+    depth: depth - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3,
+    curveSegments: 5,
+  });
+  const mesh = new Mesh(slab, material);
+  mesh.position.z = behind + bevel;
+  group.add(mesh);
+}
+
+function roundedShape(width, height, corner) {
+  const [x, y] = [width / 2, height / 2];
+  return new Shape()
+    .moveTo(corner - x, -y)
+    .lineTo(x - corner, -y).quadraticCurveTo(x, -y, x, corner - y)
+    .lineTo(x, y - corner).quadraticCurveTo(x, y, x - corner, y)
+    .lineTo(corner - x, y).quadraticCurveTo(-x, y, -x, y - corner)
+    .lineTo(-x, corner - y).quadraticCurveTo(-x, -y, corner - x, -y);
+}
+
+// Thicker towards its rounded tip, and tilted up, which is on.
+function addLever(group, material) {
+  const outline = [
+    [0.005, 0], [0.0055, 0.014], [0.0082, 0.04], [0.0084, 0.045], [0.0074, 0.049], [0.0048, 0.0518], [0.0001, 0.053],
+  ];
+  const lever = new Mesh(new LatheGeometry(outline.map(([x, y]) => new Vector2(x, y)), 16), material);
+  lever.position.set(0, 0, 0.05);
+  lever.rotation.x = 0.7; // from straight up, out towards you
+  group.add(lever);
+}
+
+function addScrew(group, [x, y, z], turn, material, dark) {
+  const head = new Mesh(new CylinderGeometry(0.0045, 0.0065, 0.003, 16).rotateX(Math.PI / 2), material);
+  head.position.set(x, y, z + 0.0015);
+  group.add(head);
+  addBox(group, [0.0085, 0.0016, 0.001], [x, y, z + 0.003], dark).rotation.z = turn;
+}
+
+// Carries the wires up to the ceiling.
+function addSwitchPipe(group, toCeiling, material, dark) {
+  const out = 0.022;
+  const from = 0.07;
+  addRod(group, 0.011, toCeiling - from, [0, (toCeiling + from) / 2, out], material);
+  addRod(group, 0.017, 0.022, [0, 0.088, out], material, 6); // the nut that holds it to the box
+  addRod(group, 0.022, 0.012, [0, toCeiling - 0.006, out], material);
+  for (const height of [0.45, 1.35]) {
+    addRod(group, 0.0135, 0.022, [0, height, out], material);
+    addBox(group, [0.027, 0.022, out], [0, height, out / 2], material);
+    addBox(group, [0.075, 0.022, 0.004], [0, height, 0.002], material);
+    for (const side of [-0.027, 0.027]) addScrew(group, [side, height, 0.004], side * 30, material, dark);
+  }
+}
+
+function addRod(group, radius, length, [x, y, z], material, sides = 16) {
+  const rod = new Mesh(new CylinderGeometry(radius, radius, length, sides), material);
+  rod.position.set(x, y, z);
+  group.add(rod);
+}
+
+function addPicture(group, [width, height], out, map) {
+  const picture = new Mesh(new PlaneGeometry(width, height), new MeshLambertMaterial({ map, transparent: true }));
+  picture.position.z = out;
+  group.add(picture);
+}
+
+// Years of hands have missed the lever and found the wall.
+function switchGrime() {
+  return paint(256, 300, (pen) => {
+    addSmudge(pen, 120, 160, 100, 0.2);
+    addSmudge(pen, 185, 205, 70, 0.3);
+    addSmudge(pen, 205, 130, 48, 0.2);
+  });
+}
+
+// The words, and where thumbs have been.
+function switchFace() {
+  return paint(320, 512, (pen) => {
+    addSmudge(pen, 225, 310, 130, 0.38);
+    addSmudge(pen, 95, 190, 90, 0.2);
+    addSmudge(pen, 160, 262, 105, 0.35);
+    pen.fillStyle = '#2a2622';
+    pen.font = 'bold 36px sans-serif';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.fillText('ON', 160, 90);
+    pen.fillText('OFF', 160, 422);
+  });
+}
+
+function addSmudge(pen, x, y, size, strength) {
+  const smudge = pen.createRadialGradient(x, y, 0, x, y, size);
+  smudge.addColorStop(0, `rgba(44, 30, 20, ${strength})`);
+  smudge.addColorStop(1, 'rgba(44, 30, 20, 0)');
+  pen.fillStyle = smudge;
+  pen.fillRect(x - size, y - size, 2 * size, 2 * size);
+}
+
 function addDish(group, crackers) {
   const dish = new Mesh(new CylinderGeometry(0.13, 0.11, 0.025, 24), new MeshLambertMaterial({ color: '#8fb4c4' }));
   dish.position.y = 0.0125;
@@ -186,20 +311,25 @@ function addClock(group) {
 
 // Clear but for the digits. It covers the 0.4 m face, so 1280 dots make a metre.
 function numberPicture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const pen = canvas.getContext('2d');
-  pen.fillStyle = '#18161a';
-  pen.font = 'bold 60px sans-serif';
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  for (let hour = 1; hour <= 12; hour += 1) {
-    const angle = hour * Math.PI / 6;
-    // 159 dots out: inside the tick marks, and past the tip of the hour hand.
-    pen.fillText(String(hour), 256 + Math.sin(angle) * 159, 256 - Math.cos(angle) * 159);
-  }
+  return paint(512, 512, (pen) => {
+    pen.fillStyle = '#18161a';
+    pen.font = 'bold 60px sans-serif';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    for (let hour = 1; hour <= 12; hour += 1) {
+      const angle = hour * Math.PI / 6;
+      // 159 dots out: inside the tick marks, and past the tip of the hour hand.
+      pen.fillText(String(hour), 256 + Math.sin(angle) * 159, 256 - Math.cos(angle) * 159);
+    }
+  });
+}
 
+// Paints a picture once, on a see-through canvas of the size given.
+function paint(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d'));
   const picture = new CanvasTexture(canvas);
   picture.colorSpace = SRGBColorSpace;
   return picture;

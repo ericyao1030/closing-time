@@ -65,14 +65,14 @@ test('a hint says which way', () => {
 test('each label has its words', () => {
   const shift = newShift('lights');
   const { x, y, height } = places.lightSwitch;
-  // Left of the switch, turned and tilted straight at it.
+  // In front of the switch, turned and tilted straight at it.
   const tilt = Math.atan2(height - tuning.eyeHeight, 2);
-  shift.player = { x: x - 2, y, heading: Math.PI / 2, tilt };
+  shift.player = { x, y: y - 2, heading: Math.PI, tilt };
   assert.equal(screenWords(shift).label, words.labels.switch);
-  Object.assign(shift.raccoon, { doing: 'sitting', x: x - 1, y, height: 0, isBlue: false, isTried: false });
+  Object.assign(shift.raccoon, { doing: 'sitting', x, y: y - 1, height: 0, isBlue: false, isTried: false });
   assert.equal(screenWords(shift).label, words.labels.raccoon);
   shift.raccoon.doing = 'hidden';
-  shift.player.heading = -Math.PI / 2;
+  shift.player.heading = 0;
   assert.equal(screenWords(shift).label, '');
 });
 

@@ -210,7 +210,7 @@ test('he mentions a note once', () => {
 });
 
 // Close enough to the switch, and looking straight at it.
-const atSwitch = { x: 5.4, y: 6.3, heading: Math.PI / 2, tilt: Math.atan2(0.1, 1.6) };
+const atSwitch = { x: 6.8, y: 7.4, heading: Math.PI, tilt: Math.atan2(-0.3, 1.6) };
 
 function useSwitch(shift) {
   Object.assign(shift.player, atSwitch);

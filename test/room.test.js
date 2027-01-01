@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { places, room } from '../src/content/room.js';
 import { tuning } from '../src/content/tuning.js';
 import { canStand, createRoutes } from '../src/rules/routes.js';
+import { nothingBetween } from '../src/rules/sight.js';
 
 // Decimals such as 2.8 / 0.1 do not come out exact, so measure in whole squares.
 const squares = (metres) => Math.round(metres / tuning.squareSize);
@@ -136,18 +137,41 @@ test('the story\'s places match the spec', () => {
     slushFoot: { x: 10.25, y: 0.85 },
     slushSeat: { x: 9.9, y: 1.9 },
     perch: { x: 7.2, y: 6.3, height: 1.9 },
-    lightSwitch: { x: 7.0, y: 6.3, height: 1.7 },
+    lightSwitch: { x: 6.8, y: 9.0, height: 1.3 },
   });
 });
 
 test('the story\'s places fit the room', () => {
-  const { slushFoot, slushSeat, perch, lightSwitch } = places;
+  const { slushFoot, slushSeat, perch } = places;
   assert.ok(canStand(createRoutes(room), slushSeat), 'he cannot stand on his seat');
   assert.ok(slushFoot.x > 0 && slushFoot.x < room.width && slushFoot.y > 0 && slushFoot.y < room.depth);
   assert.ok(!inMachine(slushFoot.x, slushFoot.y), 'the slush foot is inside a machine');
   const cabinet = room.machines.find((m) => m.name === 'front right aisle machines');
   assert.ok(perch.x > cabinet.left && perch.x < cabinet.left + cabinet.width);
   assert.ok(perch.y > cabinet.top && perch.y < cabinet.top + cabinet.depth);
-  assert.equal(lightSwitch.x, cabinet.left);
-  assert.ok(lightSwitch.y > cabinet.top && lightSwitch.y < cabinet.top + cabinet.depth);
+});
+
+test('the light switch is on the wall by the door', () => {
+  const { lightSwitch } = places;
+  const { left, width } = room.door;
+  assert.equal(lightSwitch.y, room.depth, 'it is not on the front wall');
+  assert.ok(lightSwitch.x > 0 && lightSwitch.x < room.width);
+  const fromDoor = Math.max(left - lightSwitch.x, lightSwitch.x - (left + width));
+  assert.ok(fromDoor > 0, 'it is in front of the door');
+  assert.ok(fromDoor <= 0.5, `it is ${fromDoor} metres from the door`);
+  for (const { name, left: from, top, width: across, depth } of room.machines) {
+    const touches = lightSwitch.x >= from && lightSwitch.x <= from + across
+      && lightSwitch.y >= top && lightSwitch.y <= top + depth;
+    assert.ok(!touches, `it is on the ${name}`);
+  }
+});
+
+test('you can stand in reach of the light switch', () => {
+  const { lightSwitch } = places;
+  const routes = createRoutes(room);
+  const inReach = squareMiddles().filter((spot) =>
+    Math.hypot(spot.x - lightSwitch.x, spot.y - lightSwitch.y) <= tuning.switchReach
+    && canStand(routes, spot) && nothingBetween(spot, lightSwitch, room.machines));
+  assert.ok(inReach.length > 0, 'there is nowhere to stand');
+  assert.ok(inReach.some(({ x }) => Math.abs(x - lightSwitch.x) < 0.1), 'you cannot stand straight in front of it');
 });

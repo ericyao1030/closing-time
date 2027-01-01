@@ -105,13 +105,13 @@ function startGame(meshes) {
   shift = newShift(false);
   const floorPicture = createFloorPicture(shift.floor);
   const messPicture = createMessPicture(shift.floor);
-  const picture = createPicture(holder, room, places, () => {
+  const picture = createPicture(holder, room, () => {
     stop();
     showBroken('Something broke. Reload the page to try again.', 'The browser lost the 3D drawing.');
   });
   const surface = createFloorSurface(room, floorPicture, messPicture, picture.camera);
   const raccoonShape = createRaccoonShape(meshes.raccoon);
-  const details = createRoomDetails(radioSpot, things);
+  const details = createRoomDetails(radioSpot, places.lightSwitch, things);
   const machines = createMachines(room, meshes);
   picture.scene.add(surface.mesh, raccoonShape.group, details.group, machines.group);
 

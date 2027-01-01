@@ -93,13 +93,13 @@ function createMopping(shift, routes, chance, mopsMesses) {
   };
 }
 
-// Somewhere to the left of the switch that you can stand, 1.5 to 2.3 metres from it.
+// Somewhere in front of the switch that you can stand, 1.5 to 2.3 metres from it.
 function spotBySwitch({ room, places: { lightSwitch } }, routes, chance) {
   for (let tries = 0; tries < 1000; tries += 1) {
     const away = 1.5 + 0.8 * chance();
-    // The switch works only from its own end, so stay well round to the left.
+    // It is flat on the wall, so stay well round to the front.
     const angle = Math.PI / 2 * (chance() - 0.5);
-    const spot = { x: lightSwitch.x - Math.cos(angle) * away, y: lightSwitch.y + Math.sin(angle) * away };
+    const spot = { x: lightSwitch.x + Math.sin(angle) * away, y: lightSwitch.y - Math.cos(angle) * away };
     if (canStand(routes, spot) && nothingBetween(spot, lightSwitch, room.machines)) return spot;
   }
   throw new Error('There is nowhere to stand by the switch');

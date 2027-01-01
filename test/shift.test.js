@@ -5,7 +5,7 @@ import { places, radioSpot, room } from '../src/content/room.js';
 import { sillyPlaces, tricks } from '../src/content/tricks.js';
 import { tuning } from '../src/content/tuning.js';
 import { words } from '../src/content/words.js';
-import { clickLabel } from '../src/game/clicks.js';
+import { clickLabel, clickTarget } from '../src/game/clicks.js';
 import { createShift, playShift, report, songBroke } from '../src/game/shift.js';
 import { addMess, grimeLeft, messCount, slushLeft } from '../src/rules/floor.js';
 import { songNow } from '../src/rules/radio.js';
@@ -25,7 +25,7 @@ const still = { forward: 0, sideways: 0, turn: 0, tilt: 0, click: false, holdMop
 // The left end of the middle aisle, facing the back wall.
 const farLeft = { x: 1, y: 4.8, heading: 0 };
 // Close enough to the switch, and looking straight at it.
-const atSwitch = { x: 5.4, y: 6.3, heading: Math.PI / 2, tilt: Math.atan2(0.1, 1.6) };
+const atSwitch = { x: 6.8, y: 7.4, heading: Math.PI, tilt: Math.atan2(-0.3, 1.6) };
 const click = { ...still, click: true };
 
 function newShift(pose = {}, lessonsDone = true) {
@@ -245,7 +245,7 @@ test('the space bar never uses the switch', () => {
   assert.ok(!isSaying(shift.talk, words.captions.tooEarly));
 });
 
-// The lights have just gone out.
+// The lights have just gone out, and you are still looking at the switch.
 function inTheDark() {
   const shift = readyForLightsOut();
   playShift(shift, step, click);
@@ -253,20 +253,38 @@ function inTheDark() {
   return shift;
 }
 
+function turnToHisEyes({ player }) {
+  const { perch } = places;
+  const away = Math.hypot(perch.x - player.x, perch.y - player.y);
+  player.heading = headingTo(player, perch);
+  player.tilt = Math.atan2(perch.height + tuning.raccoonEyeHeight - tuning.eyeHeight, away);
+}
+
 test('an excited second click does nothing', () => {
   const patient = inTheDark();
   const excited = inTheDark();
-  let frames = 0;
-  for (; patient.night.moment === 'dark'; frames += 1) {
-    assert.ok(frames < 60 / step, 'the dark never ended');
+  const playBoth = () => {
     playShift(patient, step, still);
     playShift(excited, step, click);
     assert.equal(excited.night.moment, patient.night.moment);
     assert.equal(excited.mop.on, false);
     assert.equal(captionNow(excited.talk), null);
+  };
+  for (let clicks = 0; clicks < 5; clicks += 1) {
+    assert.equal(clickTarget(excited), 'switch');
+    playBoth();
   }
-  // He is in view from the switch, so two blinks are enough.
+  assert.equal(patient.night.moment, 'dark');
+  for (const shift of [patient, excited]) turnToHisEyes(shift);
+  let frames = 0;
+  for (; patient.night.moment === 'dark'; frames += 1) {
+    assert.ok(frames < 60 / step, 'the dark never ended');
+    playBoth();
+  }
+  // He is in view, so two blinks are enough.
   assert.ok(Math.abs(frames * step - tuning.darkBlinksTake) < 0.1, `${frames * step} seconds`);
+  Object.assign(excited.player, atSwitch);
+  assert.equal(clickTarget(excited), 'switch');
   playShift(excited, step, click);
   assert.deepEqual([excited.night.moment, excited.mop.on], ['ended', false]);
   assert.equal(captionNow(excited.talk), null);
@@ -277,6 +295,7 @@ const everything = { forward: 1, sideways: 1, turn: 0.1, tilt: 0.05, click: true
 test('in the dark you can only look', () => {
   const shift = inTheDark();
   const { x, y, heading, tilt } = shift.player;
+  assert.equal(clickTarget(shift), 'switch');
   playShift(shift, step, everything);
   assert.equal(shift.night.moment, 'dark');
   near(shift.player.heading, heading + 0.1);
@@ -288,6 +307,7 @@ test('at the ending you cannot even look', () => {
   const shift = inTheDark();
   playUntil(shift, isAt('ended'));
   const player = { ...shift.player };
+  assert.equal(clickTarget(shift), 'switch');
   playShift(shift, step, everything);
   assert.deepEqual(shift.player, player);
   assert.equal(shift.mop.on, false);
@@ -367,14 +387,14 @@ test('the hint in the Lights moment is about the switch', () => {
 
 test('in the dark the arrow finds his eyes', () => {
   const shift = readyForLightsOut();
-  playShift(shift, step, { ...click, turn: 2 });
+  playShift(shift, step, { ...click, turn: -2 });
   play(shift, 2.5);
   assert.deepEqual(pointers(shift), { hint: null, hintAhead: false, arrow: null });
   play(shift, 0.5);
   assert.equal(shift.arrow, 'left');
-  playShift(shift, step, { ...still, turn: -2, tilt: -1 });
+  playShift(shift, step, { ...still, turn: -0.8, tilt: -1 });
   assert.equal(shift.arrow, 'up');
-  playShift(shift, step, { ...still, tilt: 1 });
+  playShift(shift, step, { ...still, tilt: 1.5 });
   assert.equal(shift.arrow, null);
 });
 
@@ -452,6 +472,7 @@ test('a pause freezes everything', () => {
     },
     'a blink': () => {
       const shift = inTheDark();
+      turnToHisEyes(shift);
       play(shift, 1);
       assert.ok(eyesOpen(shift.night) < 1);
       return shift;
@@ -512,7 +533,7 @@ test('large and small steps tell the same story', () => {
     const shift = newShift(atSwitch);
     const { floor, night } = shift;
     cleanAll(floor, room);
-    floor.passes[63 * floor.columns + 67] = 1; // under the mop
+    floor.passes[87 * floor.columns + 67] = 1; // under the mop
     const story = [];
     for (let frame = 0; night.moment !== 'ended'; frame += 1) {
       const time = frame / perSecond;

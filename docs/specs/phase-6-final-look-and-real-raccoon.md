@@ -44,7 +44,7 @@ may be reused.
 | [machines-up-close](phase-6-pictures/machines-up-close.jpg) | Cabinets, Grabby, clock, walls | The green note, which should be yellow |
 | [neon-and-back-wall](phase-6-pictures/neon-and-back-wall.jpg) | Neon light on the wall and ceiling | The sloping tops, which we flatten |
 | [pranks](phase-6-pictures/pranks.jpg) | The middle column, "Acts innocent" | The other two columns, and the plain floor |
-| [blue-on-the-cabinet](phase-6-pictures/blue-on-the-cabinet.jpg) | Blue fur, and the switch below him | The plain cabinet, from an older mockup |
+| [blue-on-the-cabinet](phase-6-pictures/blue-on-the-cabinet.jpg) | Blue fur | The plain cabinet, from an older mockup, and the switch below him, which is now by the door |
 | [dark-glancing-down](phase-6-pictures/dark-glancing-down.jpg), [dark-half-closed](phase-6-pictures/dark-half-closed.jpg) | The dark ending | |
 | [words](phase-6-pictures/words.jpg) | Every text screen | The older cabinets, and the plain eyes at the ending |
 
@@ -150,13 +150,19 @@ stand back to back, each 0.5 deep. Those on the back wall are 0.8 deep.
 They keep their places and their meaning. Only how they are drawn changes.
 
 - **Everything must touch what it is fixed to.** The new screens sit further back than the old flat fronts, so
-  move the drawing to the surface. Do not change the positions in `src/content/room.js`, which the rules use.
+  move the drawing to the surface. Do not change the positions in `src/content/room.js`, which the rules use. Only the light switch moves, as below.
 - **The high scores are now that machine's own screen,** still ten rows of RAC and readable from 2 metres.
 - **Sticky notes must look yellow.** In the mockup, light from the screens turned them green.
 - **The two notes on cabinets are drawn 0.08 lower** than their height in `src/content/room.js`, flat on the glass. At 1.5 high, a note would poke into the
   sign above the screen. Only the drawing moves. **(ours)**
 - **The radio stands on a small shelf. (ours)** The cabinet's side is only about 0.1 wide at that height and the radio is 0.36, so without one it seems to float.
-- **The radio and the light switch** stay on the ends of their rows, and must still be easy to find.
+- **The radio** stays on the end of its row, and must still be easy to find.
+- **The light switch moves to the wall by the door, as a detailed model. (owner)** It was on the end of a row, right below
+  where he sits. The owner saw the finished room and wanted it where a real switch would be. The cost is that his eyes
+  are behind you when the lights go out. You turn round to find him, and after 3 seconds the arrow helps.
+- **What the switch looks like:** an old metal box with a worn cream plate, a brown lever tilted up for on, two screws,
+  ON and OFF, and a pipe clamped to the wall up to the ceiling. Hands have left the plate and the wall grubby. The
+  plate is 0.115 wide and 0.18 high. The lever never moves, because the room is black the moment you use it. **(ours)**
 
 ## The raccoon
 

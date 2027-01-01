@@ -50,8 +50,8 @@ export const room = {
 export const places = {
   slushFoot: { x: 10.25, y: 0.85 }, // where the Slush starts, under its machine
   slushSeat: { x: 9.9, y: 1.9 }, // where he sits in the Slush
-  perch: { x: 7.2, y: 6.3, height: 1.9 }, // on top of the front right aisle machines
-  lightSwitch: { x: 7.0, y: 6.3, height: 1.7 }, // on their left side, below the perch
+  perch: { x: 7.2, y: 6.3, height: 1.9 }, // on top of the front right aisle machines, behind you at the switch
+  lightSwitch: { x: 6.8, y: 9.0, height: 1.3 }, // on the front wall, on the handle's side of the door
 };
 
 // Apart from `places`, which is only for the story.

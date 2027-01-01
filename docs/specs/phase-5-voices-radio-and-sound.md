@@ -34,8 +34,8 @@ never stopped and wore out the quiet.
 
 - **It is off when the night starts. (owner)** Until you turn it on, there is only the hum.
 - **It is easy to find. (owner)** It sits on the right end of the front left machines, at (5.0, 6.3) and
-  1.3 metres up, with a small glowing dial. **(ours)** That is about 2 metres from where you start, in view
-  straight away, and opposite the light switch. It is on the machines' side, because the raccoon sometimes
+  1.3 metres up, with a small glowing dial. **(ours)** That is about 2 metres from where you start, and in view
+  straight away. The light switch is behind you then, on the wall by the door. The radio is on the machines' side, because the raccoon sometimes
   sits on top.
 - **There are three stations. (owner)** The requirements first said one. The owner changed it.
 

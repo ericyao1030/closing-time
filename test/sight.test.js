@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { places, room } from '../src/content/room.js';
 import {
-  headingTo, isInReach, isInView, isOutOfSight, isLookingAtSwitch, liftTowards, seesEyes,
+  headingTo, isInReach, isInView, isLookingAt, isLookingAtSwitch, isOutOfSight, liftTowards, seesEyes,
   turnTowards,
 } from '../src/rules/sight.js';
 
@@ -103,12 +103,12 @@ test('lifting is counted from where you look', () => {
 
 const { lightSwitch } = places;
 
-// Stands you this far to the left of the switch, turned and tilted straight at it
+// Stands you this far in front of the switch, turned and tilted straight at it
 function facingSwitch(distance, turn = 0, lift = 0) {
   return {
-    x: lightSwitch.x - distance,
-    y: lightSwitch.y,
-    heading: degrees(90 + turn),
+    x: lightSwitch.x,
+    y: lightSwitch.y - distance,
+    heading: degrees(180 + turn),
     tilt: Math.atan2(lightSwitch.height - 1.6, distance) + degrees(lift),
   };
 }
@@ -127,21 +127,34 @@ test('you must look within 10 degrees of it', () => {
   }
 });
 
-test('the switch works only from its own end', () => {
-  const across = { x: 8, y: 5.45 };
-  const rightEnd = { x: 10.25, y: 6.3 };
-  for (const spot of [across, rightEnd]) {
-    const player = { ...spot, heading: headingTo(spot, lightSwitch), tilt: 0 };
+test('a machine in between blocks the switch', () => {
+  // Every real machine in between is out of reach already, so stand one closer.
+  const near = { left: lightSwitch.x - 0.5, top: lightSwitch.y - 1.5, width: 1, depth: 1 };
+  const beside = { ...near, left: near.left + 2 };
+  const player = facingSwitch(2);
+  assert.equal(isLookingAtSwitch(player, lightSwitch, [...room.machines, beside]), true);
+  assert.equal(isLookingAtSwitch(player, lightSwitch, [...room.machines, near]), false);
+});
+
+test('the switch does not work from behind the machines', () => {
+  for (const spot of [{ x: 8, y: 5.45 }, { x: 10.25, y: 6.3 }]) {
+    const distance = Math.hypot(lightSwitch.x - spot.x, lightSwitch.y - spot.y);
+    const player = {
+      ...spot, heading: headingTo(spot, lightSwitch), tilt: Math.atan2(lightSwitch.height - 1.6, distance),
+    };
     assert.equal(isLookingAtSwitch(player, lightSwitch, room.machines), false);
+    // Even with a longer reach, the machines would hide it.
+    assert.equal(isLookingAt(player, lightSwitch, [], 5, degrees(10)), true);
+    assert.equal(isLookingAt(player, lightSwitch, room.machines, 5, degrees(10)), false);
   }
 });
 
 test('its own surface never hides it', () => {
   for (let spot = 0; spot < 1000; spot += 1) {
-    // The gap between the two front machines, where you can really stand
+    // The open floor in front of it, where you can really stand
     const stand = {
-      x: 5.25 + 1.5 * (spot % 40) / 39,
-      y: lightSwitch.y - 1.7 + 3.4 * Math.floor(spot / 40) / 24,
+      x: lightSwitch.x - 1.5 + 3 * (spot % 40) / 39,
+      y: 7.05 + 1.7 * Math.floor(spot / 40) / 24,
     };
     const distance = Math.hypot(lightSwitch.x - stand.x, lightSwitch.y - stand.y);
     const player = {

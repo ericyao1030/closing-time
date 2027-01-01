@@ -17,7 +17,8 @@ reasons, the colours, his table of poses and what was rejected. Its decisions ar
 
 ## Global constraints
 
-- **Change nothing in `src/rules/`,** and none of the game's rules, timings or spoken lines. `src/content/room.js`, `tricks.js` and `lines.js` do not change either.
+- **Change nothing in `src/rules/`,** and none of the game's rules, timings or spoken lines. `src/content/room.js`, `tricks.js` and `lines.js` do not change either,
+  except for the light switch: see "Owner decision made at check 1".
 - No new add-ons. Nothing is downloaded while playing except the project's own files.
 - Test-driven development: see each test fail for the right reason before writing the code that passes it. Never weaken, skip or delete a test to make it pass.
 - **Keep every existing test unchanged, except those named in "Earlier tests that may change".** If another one fails or looks wrong, stop and ask the owner.
@@ -114,6 +115,12 @@ check where he is, so they must pass untouched.
 | `only the arrow shows in the dark` and `the report comes at the ending`, in `test/screen-words.test.js` | `speaker` is added to what they expect | 11 |
 | `the words match the spec`, in `test/words.test.js` | Two new words | 5 |
 | `tuning numbers match the spec`, in `test/tuning.test.js` | New numbers. No old number changes | 7 |
+| Tests that stand you at the light switch, in `test/shift.test.js`, `chatty-shift.test.js`, `clicks.test.js`, `screen-words.test.js`, `sight.test.js` and `room.test.js`, and the helper `test/night-player.js` | Only the set-up moves to the switch's new place, with the turns and floor square that follow from it. In `sight.test.js`, "works only from its own end" becomes two tests that a machine in between blocks it. In `room.test.js`, the new place, and its checks move to their own test. No check is loosened | 23 |
+
+## Owner decision made at check 1
+
+The owner looked at the finished room and wanted the light switch beside the door, as a detailed model, not on a machine. So `places.lightSwitch` in
+`src/content/room.js` moved to the front wall (task 23). This is the only exception to the rule that the file does not change. Nothing in `src/rules/` changed.
 
 ## Owner decision made while planning
 
@@ -226,7 +233,8 @@ The main session runs this once, after every task in the wave is in.
    `src/` is listed, apart from those left out by name in `CLAUDE.md`: eight until wave 2, then nine, and ten from wave 3.
 2. `npm run lint` exits with 0 and prints no problems.
 3. `npm run build` exits with 0.
-4. `git diff main --stat -- src/rules src/content/room.js src/content/tricks.js src/content/lines.js` prints nothing.
+4. `git diff main --stat -- src/rules src/content/room.js src/content/tricks.js src/content/lines.js` prints nothing. Since the owner's check 1 it lists `src/content/room.js` only, and the full diff of that
+   file may show exactly this: the place in `places.lightSwitch`, and the comments on it and on `perch`.
 5. `git diff main -- test/` changes only new files and the tests in "Earlier tests that may change". Read it, rather than only listing the files.
 6. The extra checks listed for that wave pass. If the player would notice a change, that includes a browser check.
 7. Run `git add --intent-to-add .` so new files show in the diff. Then use `superpowers:requesting-code-review` on the whole wave, which is `git diff HEAD`. Give the reviewer the spec, this plan and the tasks covered. Report only real,

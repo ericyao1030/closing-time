@@ -165,7 +165,7 @@ places = {
   slushFoot: { x: 10.25, y: 0.85 },
   slushSeat: { x: 9.9, y: 1.9 },
   perch: { x: 7.2, y: 6.3, height: 1.9 },
-  lightSwitch: { x: 7.0, y: 6.3, height: 1.7 },
+  lightSwitch: { x: 7.0, y: 6.3, height: 1.7 }, // moved to the wall by the door in phase 6
 }
 
 moment   // 'mopping', 'done', 'crash', 'slush', 'last patch', 'lights', 'dark' or 'ended'
@@ -293,7 +293,7 @@ Add the 17 stains from the spec to `room.stains`, after the first eight, in the 
 | `stains need three passes and the rest one` (changed) | `[1800, 8200, 0, 800]` |
 | `there are 25 stains, well apart` | 25, and no two middles nearer than 1.5 metres |
 | `the story's places match the spec` | `deepEqual` on `places` |
-| `the story's places fit the room` | `canStand` at the seat. The slush foot is on open floor. The perch is over the front right aisle machines, and the switch is on their left side |
+| `the story's places fit the room` | `canStand` at the seat. The slush foot is on open floor. The perch is over the front right aisle machines, and the switch is on their left side (moved to the wall by the door in phase 6) |
 | `a player can mop the whole arcade` (changed) | `scrubRoute` has an entry for each of the 25 stains, in an order that is easy to walk. The test's checks stay the same |
 
 **Commit:** `feat: add the numbers and places for a full night`
@@ -520,7 +520,7 @@ seesEyes(player, eyes)                 // eyes: { x, y, height }
 | `turning is counted the shorter way` | Left below 0, right above 0, and right after three full spins |
 | `the switch works within 2.5 metres` | 2.4 yes, 2.6 no, along the floor |
 | `you must look within 10 degrees of it` | 9 yes and 11 no, to the side, up and down |
-| `the switch works only from its own end` | From the right-hand end and across the machine: no |
+| `the switch works only from its own end` | From the right-hand end and across the machine: no (moved to the wall by the door in phase 6) |
 | `its own surface never hides it` | From 1,000 spots left of the machine and within reach, facing it: always yes |
 | `eyes count within 30 degrees, up and down too` | 29 yes and 31 no, each way |
 
@@ -901,7 +901,7 @@ Run the wave gate. The game does not use the shift yet, so no browser check is n
 **Uses:** only `playShift` and wishes. It reads the shift, but never changes it.
 
 Play in steps of 1/30 of a second, in the real room, with seeded chance. Follow the style of `test/many-nights.test.js`: `routesTo` plans walks, turning is no faster than 0.1 a frame, and after 8 seconds without arriving the player picks another point.
-To clean, walk to within mop's reach of the nearest missed patch and swing. For the ending: walk to 1.5 to 2.3 metres left of the switch, look at it, click, then look up at his eyes.
+To clean, walk to within mop's reach of the nearest missed patch and swing. For the ending: walk to 1.5 to 2.3 metres left of the switch (moved to the wall by the door in phase 6), look at it, click, then look up at his eyes.
 
 | Player | How they play | Nights |
 |---|---|---|
@@ -954,7 +954,7 @@ Play the nights once, and let every test read the results. Report how long the n
 
 **Produces:** `createPicture(holder, room, places, onLost)` and `lightRoom(picture, isLit)`.
 
-- The switch is a pale box about 0.15 metres across with a small steady glow, at `places.lightSwitch`, on the machine's left side.
+- The switch is a pale box about 0.15 metres across with a small steady glow, at `places.lightSwitch`, on the machine's left side (moved to the wall by the door in phase 6).
 - Dark means the lamp, the bounced light, the tube, the pink strip, the screens, the dark strips and the switch are all out. Lit puts everything back exactly as it was.
 - In `src/main.js`, change only the `createPicture` call, so that the game keeps working. Task 25 does the rest.
 
@@ -1083,7 +1083,7 @@ Open the address it prints. Press Ctrl+C in the terminal when you have finished.
 **2. Getting stuck on purpose**
 
 - [ ] *Not checked yet:* start mopping, then stand still for 20 seconds. A hint shows, and it goes away when you mop.
-- [ ] *Not checked yet:* click the light switch early. It is on the left end of the front right machines. He says "Not yet", and your mop stays as it was.
+- [ ] *Not checked yet:* click the light switch early. It is on the wall by the door, on the handle's side. He says "Not yet", and your mop stays as it was.
 
 **3. Normal speed check, in Chrome**
 
